@@ -1,0 +1,554 @@
+    <!-- ================= MODAL: PRATINJAU CETAK & SIMPAN PDF ================= -->
+  <div id="modal-print-preview"
+       x-show="showPrintPreviewModal" 
+       x-transition:enter="transition ease-out duration-200"
+       x-transition:enter-start="opacity-0"
+       x-transition:enter-end="opacity-100"
+       x-transition:leave="transition ease-in duration-150"
+       x-transition:leave-start="opacity-100"
+       x-transition:leave-end="opacity-0"
+       class="fixed inset-0 z-50 overflow-y-auto flex flex-col bg-slate-950/85 backdrop-blur-md" 
+       style="display: none;">
+    
+    <!-- Backdrop dismiss -->
+    <div class="fixed inset-0 modal-backdrop" @click="closePrintPreview()"></div>
+    
+    <!-- Floating Toolbar Kontrol Cetak / PDF (Sticky di atas saat scrolling preview) -->
+    <div class="preview-toolbar no-print sticky top-0 z-20 bg-slate-900/95 border-b border-slate-800 text-white px-4 sm:px-8 py-3.5 flex flex-wrap items-center justify-between gap-3 shadow-2xl backdrop-blur-md">
+      
+      <!-- Kiri: Judul Modal -->
+      <div class="flex items-center space-x-3">
+        <div class="w-9 h-9 rounded-xl bg-gradient-to-tr from-emerald-600 to-teal-500 text-white flex items-center justify-center text-base shadow-md shadow-emerald-500/30 shrink-0">
+          <i class="fa-solid fa-file-pdf"></i>
+        </div>
+        <div>
+          <h3 class="text-sm sm:text-base font-extrabold text-white flex items-center space-x-2">
+            <span>Pratinjau Cetak & Simpan PDF</span>
+            <span class="px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 text-[10px] font-black uppercase">A4 Siap Cetak</span>
+          </h3>
+          <p class="text-[11px] text-slate-400">
+            Periksa dokumen laporan sebelum mencetak atau menyimpan sebagai PDF
+          </p>
+        </div>
+      </div>
+
+      <!-- Kanan: Tombol Pengaturan Orientasi & Aksi Cetak -->
+      <div class="flex items-center space-x-2.5 w-full sm:w-auto justify-end">
+        
+        <!-- Pilihan Orientasi Kertas -->
+        <div class="grid grid-cols-2 p-1 rounded-xl bg-slate-800 border border-slate-700/80 text-xs font-bold shrink-0">
+          <button type="button" @click="setPrintOrientation('portrait')"
+                  class="px-2.5 py-1.5 rounded-lg transition-all flex items-center space-x-1 cursor-pointer"
+                  :class="printOrientation === 'portrait' ? 'bg-emerald-600 text-white shadow-xs' : 'text-slate-400 hover:text-white'">
+            <i class="fa-solid fa-file text-[11px]"></i>
+            <span>Potret</span>
+          </button>
+          <button type="button" @click="setPrintOrientation('landscape')"
+                  class="px-2.5 py-1.5 rounded-lg transition-all flex items-center space-x-1 cursor-pointer"
+                  :class="printOrientation === 'landscape' ? 'bg-emerald-600 text-white shadow-xs' : 'text-slate-400 hover:text-white'">
+            <i class="fa-solid fa-file-lines text-[11px]"></i>
+            <span>Lanskap</span>
+          </button>
+        </div>
+
+        <!-- 1. Tombol Cetak Dokumen -->
+        <button type="button" @click="executePrint()" id="btn-execute-print"
+                class="px-3.5 py-2 rounded-xl bg-white text-slate-900 hover:bg-slate-100 text-xs font-bold flex items-center space-x-1.5 shadow-md active:scale-95 transition-all cursor-pointer">
+          <i class="fa-solid fa-print text-emerald-600"></i>
+          <span>Cetak</span>
+        </button>
+
+        <!-- 2. Tombol Simpan PDF -->
+        <button type="button" @click="downloadSheetPDF()" id="btn-execute-save-pdf"
+                :disabled="isGeneratingPdf"
+                class="group btn-save-animated px-4 py-2 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white text-xs font-bold flex items-center space-x-2 shadow-lg shadow-emerald-500/25 active:scale-95 transition-all cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed">
+          <i class="fa-solid btn-icon text-xs" :class="isGeneratingPdf ? 'fa-circle-notch fa-spin' : 'fa-file-pdf'"></i>
+          <span x-text="isGeneratingPdf ? 'Membuat PDF...' : 'Simpan PDF'"></span>
+        </button>
+
+        <!-- Tombol Tutup Preview -->
+        <button type="button" @click="closePrintPreview()"
+                class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-300 text-xs font-bold transition-all cursor-pointer">
+          <i class="fa-solid fa-xmark sm:mr-1"></i>
+          <span class="hidden sm:inline">Tutup</span>
+        </button>
+
+      </div>
+
+    </div>
+
+    <!-- Area Kanvas Kertas A4 (Preview Dokumen Resmi) -->
+    <div class="preview-container p-3 sm:p-8 flex justify-center flex-1 relative z-10 overflow-x-auto">
+      
+      <div id="print-document-sheet"
+           class="w-full bg-white text-slate-900 rounded-2xl shadow-2xl p-6 sm:p-10 border border-slate-200 transition-all font-sans my-auto select-text"
+           :class="printOrientation === 'landscape' ? 'max-w-5xl print-landscape' : 'max-w-3xl'">
+        
+        <!-- 1. KOP SURAT FORMAL -->
+        <div class="border-b-2 border-slate-900 pb-4 mb-5 flex items-start justify-between gap-4 avoid-break kop-surat-header">
+          <div class="flex items-center space-x-3.5">
+            <div class="w-12 h-12 rounded-xl bg-gradient-to-tr from-emerald-700 to-emerald-600 text-white flex items-center justify-center text-2xl font-black shrink-0 shadow-sm">
+              <i class="fa-solid fa-wallet"></i>
+            </div>
+            <div>
+              <h1 class="text-xl sm:text-2xl font-black tracking-tight text-slate-950 uppercase" x-text="reportWalletName"></h1>
+              <p class="text-xs text-slate-600 font-semibold tracking-wide">SISTEM MANAJEMEN KEUANGAN & OPERASIONAL</p>
+              <p class="text-[11px] text-slate-500">Status Buku: Terverifikasi • Multi-Akun & Pindah Dana</p>
+            </div>
+          </div>
+          <div class="text-right shrink-0">
+            <div class="inline-block px-2.5 py-1 rounded bg-slate-100 text-slate-800 font-mono text-[11px] font-bold border border-slate-300/80 mb-1"
+                 x-text="'No: ' + printDocumentNumber"></div>
+            <p class="text-slate-500 text-[10.5px]">Tanggal Cetak: <b class="text-slate-800" x-text="printGeneratedDate"></b></p>
+            <p class="text-slate-500 text-[10.5px]">Petugas: <b class="text-slate-800" x-text="(currentUser?.FullName || 'Administrator') + ' (@' + (currentUser?.Username || 'admin') + ')'"></b></p>
+          </div>
+        </div>
+
+        <!-- 2. JUDUL DOKUMEN LAPORAN -->
+        <div class="text-center my-4 pb-3 border-b border-slate-200 avoid-break">
+          <h2 class="text-lg sm:text-xl font-black uppercase tracking-wider text-slate-950"
+              x-text="reportType === 'operasional' ? 'LAPORAN LABA & BEBAN OPERASIONAL' : 'LAPORAN KEUANGAN KOMPREHENSIF'"></h2>
+          <p class="text-xs text-slate-600 font-medium mt-1">
+            Periode: <b class="text-emerald-800" x-text="reportPeriodLabel"></b> • Dompet: <b class="text-slate-900" x-text="reportWalletName"></b>
+          </p>
+        </div>
+
+        <!-- 3. RINGKASAN EKSEKUTIF / KALKULASI LAPORAN -->
+        <!-- Kasus A: Laporan Operasional (3 Kartu Ringkasan + Tabel Bagi Hasil Lengkap) -->
+        <div x-show="reportType === 'operasional'" class="space-y-4 mb-6">
+          <div class="space-y-3 avoid-break">
+            <div class="grid grid-cols-3 gap-2.5 sm:gap-3 report-summary-cards-ops">
+              
+              <!-- [A] Laba Masuk Bulanan -->
+              <div class="p-3.5 rounded-xl border border-amber-300 bg-amber-50/60 text-slate-900 space-y-1">
+                <div class="flex items-center justify-between text-xs font-bold text-amber-900">
+                  <span>[A] Laba Masuk (Diinput)</span>
+                  <span class="text-[10px] font-black uppercase px-1.5 py-0.5 rounded bg-amber-200/80 text-amber-900">Pendapatan</span>
+                </div>
+                <div class="text-lg font-black font-mono-num text-slate-950"
+                     x-text="formatRupiah(hasReportMonthlyProfit ? reportTotalMonthlyProfitInput : reportTotalIncome)"></div>
+                <p class="text-[10px] text-slate-600 truncate"
+                   x-text="hasReportMonthlyProfit && reportMonthlyProfitRecord?.catatan ? ('Ket: ' + reportMonthlyProfitRecord.catatan) : (hasReportMonthlyProfit ? 'Catatan laba bulanan tersimpan' : 'Dari transaksi tercatat')"></p>
+              </div>
+
+              <!-- [B] Total Beban Kategori Terpilih -->
+              <div class="p-3.5 rounded-xl border border-rose-300 bg-rose-50/60 text-slate-900 space-y-1">
+                <div class="flex items-center justify-between text-xs font-bold text-rose-900">
+                  <span>[B] Beban Kategori Terpilih</span>
+                  <span class="text-[10px] font-black uppercase px-1.5 py-0.5 rounded bg-rose-200/80 text-rose-900"
+                        x-text="effectiveReportOperationalCategoryIds.length + ' Kategori'"></span>
+                </div>
+                <div class="text-lg font-black font-mono-num text-rose-700"
+                     x-text="'- ' + formatRupiah(reportOperationalTotalExpense)"></div>
+                <div class="text-[10px] text-slate-600 flex items-center justify-between">
+                  <span x-text="reportOperationalExpenseTransactions.length + ' transaksi pemotong'"></span>
+                  <span class="font-bold text-rose-900" x-text="'Rasio: ' + reportOperationalExpenseRatio + '%'"></span>
+                </div>
+              </div>
+
+              <!-- [=] Laba Bersih Operasional -->
+              <div class="p-3.5 rounded-xl border space-y-1"
+                   :class="reportOperationalNetProfit >= 0 ? 'border-emerald-400 bg-emerald-50/70' : 'border-rose-400 bg-rose-50/70'">
+                <div class="flex items-center justify-between text-xs font-bold"
+                     :class="reportOperationalNetProfit >= 0 ? 'text-emerald-900' : 'text-rose-900'">
+                  <span>[=] Laba Bersih Operasional</span>
+                  <span class="text-[10px] font-black uppercase px-1.5 py-0.5 rounded"
+                        :class="reportOperationalNetProfit >= 0 ? 'bg-emerald-200 text-emerald-950' : 'bg-rose-200 text-rose-950'"
+                        x-text="reportOperationalMargin + '% Margin'"></span>
+                </div>
+                <div class="text-lg font-black font-mono-num"
+                     :class="reportOperationalNetProfit >= 0 ? 'text-emerald-800' : 'text-rose-700'"
+                     x-text="formatRupiah(reportOperationalNetProfit)"></div>
+                <p class="text-[10px] font-bold"
+                   :class="reportOperationalNetProfit >= 0 ? 'text-emerald-800' : 'text-rose-800'"
+                   x-text="reportOperationalNetProfit >= 0 ? '✓ Surplus Operasional (A - B)' : '⚠ Defisit Operasional (A - B)'"></p>
+              </div>
+
+            </div>
+
+            <!-- Daftar Kategori Pemotong Aktif -->
+            <div class="p-2.5 rounded-lg bg-slate-50 border border-slate-200 text-[11px] text-slate-700 flex items-center space-x-2">
+              <span class="font-bold text-slate-800 shrink-0">Kategori Pemotong:</span>
+              <span class="font-medium text-slate-600"
+                    x-text="effectiveReportOperationalCategoryIds.map(id => allCategories.find(c => c.CategoryID === id)?.NamaKategori || id).join(', ')"></span>
+            </div>
+          </div>
+
+
+        </div>
+
+        <!-- Kasus B: Laporan Komprehensif (4 Kartu Ringkasan) -->
+        <template x-if="reportType === 'komprehensif'">
+          <div class="grid grid-cols-4 gap-2 sm:gap-3 mb-6 avoid-break report-summary-cards-kmp">
+            <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-1">
+              <span class="text-[11px] font-bold text-slate-600 uppercase block">Total Pemasukan</span>
+              <div class="text-base font-black font-mono-num text-emerald-700" x-text="formatRupiah(reportTotalIncome)"></div>
+              <span class="text-[10px] text-slate-500" x-text="reportFilteredTransactions.filter(t => t.TipeTransaksi === 'PEMASUKAN').length + ' transaksi'"></span>
+            </div>
+            <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-1">
+              <span class="text-[11px] font-bold text-slate-600 uppercase block">Total Pengeluaran</span>
+              <div class="text-base font-black font-mono-num text-rose-700" x-text="formatRupiah(reportTotalExpense)"></div>
+              <span class="text-[10px] text-slate-500" x-text="reportFilteredTransactions.filter(t => t.TipeTransaksi === 'PENGELUARAN').length + ' transaksi'"></span>
+            </div>
+            <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-1">
+              <span class="text-[11px] font-bold text-slate-600 uppercase block" x-text="reportNetSurplus >= 0 ? 'Surplus Bersih' : 'Defisit Bersih'"></span>
+              <div class="text-base font-black font-mono-num"
+                   :class="reportNetSurplus >= 0 ? 'text-emerald-700' : 'text-rose-700'"
+                   x-text="formatRupiah(reportNetSurplus)"></div>
+              <span class="text-[10px] text-slate-500" x-text="reportOperatingMargin + '% Margin'"></span>
+            </div>
+            <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-1">
+              <span class="text-[11px] font-bold text-slate-600 uppercase block">Total Saldo Kas</span>
+              <div class="text-base font-black font-mono-num text-blue-700" x-text="formatRupiah(reportTotalBalance)"></div>
+              <span class="text-[10px] text-slate-500" x-text="reportAccounts.length + ' rekening aktif'"></span>
+            </div>
+          </div>
+        </template>
+
+        <!-- 4. TABEL RINCIAN KATEGORI & PENGGUNAAN LABA, SERTA PERHITUNGAN BAGI HASIL -->
+        <!-- Kasus A: Rincian Beban Kategori & Penggunaan Laba, serta Perhitungan Bagi Hasil (Laporan Operasional) -->
+        <div x-show="reportType === 'operasional'" class="mb-6 space-y-5 avoid-break">
+          
+          <!-- A. TABEL RINCIAN BEBAN KATEGORI & PENGGUNAAN LABA (DIGABUNGKAN) -->
+          <div>
+            <h3 class="text-xs font-black uppercase tracking-wider text-slate-800 mb-2 flex items-center space-x-1.5">
+              <i class="fa-solid fa-chart-pie text-emerald-700 text-xs"></i>
+              <span>Rincian Beban Kategori & Penggunaan Laba</span>
+            </h3>
+            <table class="w-full text-xs text-left border border-slate-300">
+              <thead>
+                <tr class="bg-slate-100 text-slate-700 font-extrabold uppercase text-[10px] border-b border-slate-300">
+                  <th class="py-2 px-2.5 w-10 text-center">No</th>
+                  <th class="py-2 px-3">Kategori Beban / Keterangan</th>
+                  <th class="py-2 px-3 text-center w-28">Jumlah Transaksi</th>
+                  <th class="py-2 px-3 text-right">Total Beban (Rp)</th>
+                  <th class="py-2 px-3 text-right w-24">Kontribusi</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-slate-200">
+                <template x-if="reportOperationalCategoryBreakdown.length === 0">
+                  <tr>
+                    <td colspan="5" class="py-3 px-3 text-center text-slate-400 italic">Tidak ada pengeluaran pada kategori terpilih di periode ini.</td>
+                  </tr>
+                </template>
+                <template x-for="(cat, idx) in reportOperationalCategoryBreakdown" :key="cat.categoryId">
+                  <tr class="hover:bg-slate-50">
+                    <td class="py-2 px-2.5 text-center font-mono text-[11px] text-slate-500" x-text="idx + 1"></td>
+                    <td class="py-2 px-3 font-bold text-slate-800" x-text="cat.nama"></td>
+                    <td class="py-2 px-3 text-center font-mono text-slate-600" x-text="cat.count + ' transaksi'"></td>
+                    <td class="py-2 px-3 text-right font-mono-num font-bold text-slate-900" x-text="formatRupiah(cat.total)"></td>
+                    <td class="py-2 px-3 text-right font-mono-num font-semibold text-slate-600" x-text="cat.percent + '%'"></td>
+                  </tr>
+                </template>
+                <!-- Subtotal Beban Operasional Terpilih -->
+                <tr class="bg-slate-100/90 font-black border-t-2 border-slate-300 text-slate-900">
+                  <td colspan="3" class="py-2 px-3 text-right uppercase text-[11px]">Total Beban Operasional Terpilih:</td>
+                  <td class="py-2 px-3 text-right font-mono-num text-rose-700 text-xs" x-text="formatRupiah(reportOperationalTotalExpense)"></td>
+                  <td class="py-2 px-3 text-right font-mono-num text-xs">100%</td>
+                </tr>
+              </tbody>
+
+              <!-- REKAPITULASI PENGGUNAAN LABA (DIGABUNGKAN KE DALAM TABEL RINCIAN BEBAN KATEGORI) -->
+              <tbody class="border-t-2 border-slate-400 divide-y divide-slate-200 bg-slate-50/40">
+                <tr class="bg-slate-200/70 text-slate-800 font-extrabold uppercase text-[10px] tracking-wider">
+                  <th colspan="5" class="py-1.5 px-3">
+                    <i class="fa-solid fa-percent text-purple-700 mr-1.5"></i>
+                    Rekapitulasi Penggunaan & Sisa Laba
+                  </th>
+                </tr>
+                <tr>
+                  <td class="py-2 px-2.5 text-center font-mono text-[11px] text-slate-500">1</td>
+                  <td class="py-2 px-3 font-bold text-slate-800" colspan="2">Laba Kotor (Pemasukan Terpilih)</td>
+                  <td class="py-2 px-3 text-right font-mono-num font-bold text-slate-900"
+                      x-text="formatRupiah(hasReportMonthlyProfit ? reportTotalMonthlyProfitInput : reportTotalIncome)"></td>
+                  <td class="py-2 px-3 text-right text-[10.5px] font-bold text-emerald-700">Pemasukan</td>
+                </tr>
+                <tr>
+                  <td class="py-2 px-2.5 text-center font-mono text-[11px] text-slate-500">2</td>
+                  <td class="py-2 px-3 font-bold text-slate-800" colspan="2">Pengeluaran Beban Operasional</td>
+                  <td class="py-2 px-3 text-right font-mono-num font-bold text-rose-700"
+                      x-text="'- ' + formatRupiah(reportOperationalTotalExpense)"></td>
+                  <td class="py-2 px-3 text-right text-[10.5px] font-bold text-rose-700">Beban Ops</td>
+                </tr>
+                <!-- Laba Bersih Highlight -->
+                <tr class="bg-emerald-100/60 text-emerald-950 font-bold border-t-2 border-b-2 border-emerald-300">
+                  <td class="py-2 px-2.5 text-center font-mono text-[11px]"></td>
+                  <td class="py-2 px-3 font-black uppercase tracking-wide text-xs" colspan="2">LABA BERSIH OPERASIONAL</td>
+                  <td class="py-2 px-3 text-right font-mono-num font-black text-emerald-900 text-xs sm:text-sm"
+                      x-text="formatRupiah(reportOperationalNetProfit)"></td>
+                  <td class="py-2 px-3 text-right text-[10.5px] font-black text-emerald-800">Laba Bersih</td>
+                </tr>
+                <tr>
+                  <td class="py-2 px-2.5 text-center font-mono text-[11px] text-slate-500"></td>
+                  <td class="py-2 px-3 font-bold text-slate-800" colspan="2">Laba Bagi Hasil (Dialokasikan)</td>
+                  <td class="py-2 px-3 text-right font-mono-num font-bold text-teal-700"
+                      x-text="'- ' + formatRupiah(reportProfitSharingNominal)"></td>
+                  <td class="py-2 px-3 text-right text-[10.5px] font-bold text-teal-700">Bagi Hasil</td>
+                </tr>
+                <!-- Total Sisa Laba Highlight -->
+                <tr class="bg-emerald-100/60 text-emerald-950 font-bold border-t-2 border-b-2 border-emerald-300">
+                  <td class="py-2 px-2.5 text-center font-mono text-[11px]"></td>
+                  <td class="py-2 px-3 font-black uppercase tracking-wide text-xs" colspan="2">TOTAL SISA LABA</td>
+                  <td class="py-2 px-3 text-right font-mono-num font-black text-emerald-900 text-xs sm:text-sm"
+                      x-text="formatRupiah(reportRemainingProfit)"></td>
+                  <td class="py-2 px-3 text-right text-[10.5px] font-black text-emerald-800">Sisa Laba</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+
+          <!-- B. TABEL PERHITUNGAN BAGI HASIL (DI BAWAH RINCIAN BEBAN KATEGORI, FORMAT SAMA DENGAN BEBAN KATEGORI) -->
+          <div>
+            <h3 class="text-xs font-black uppercase tracking-wider text-slate-800 mb-2 flex items-center space-x-1.5">
+              <i class="fa-solid fa-users text-teal-700 text-xs"></i>
+              <span>Perhitungan Bagi Hasil</span>
+            </h3>
+            <table class="w-full text-xs text-left border border-slate-300">
+              <thead>
+                <tr class="bg-slate-100 text-slate-700 font-extrabold uppercase text-[10px] border-b border-slate-300">
+                  <th class="py-2 px-2.5 w-10 text-center">No</th>
+                  <th class="py-2 px-3">Pihak Penerima</th>
+                  <th class="py-2 px-3 text-center w-28">Porsi Persentase (%)</th>
+                  <th class="py-2 px-3 text-right">Nominal Bagi Hasil (Rp)</th>
+                  <th class="py-2 px-3 text-right w-24">Kontribusi</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-slate-200">
+                <template x-for="(share, idx) in reportProfitSharingDistribution" :key="share.id">
+                  <tr class="hover:bg-slate-50">
+                    <td class="py-2 px-2.5 text-center font-mono text-[11px] text-slate-500" x-text="idx + 1"></td>
+                    <td class="py-2 px-3 font-bold text-slate-800" x-text="share.name"></td>
+                    <td class="py-2 px-3 text-center font-mono font-bold text-slate-800" x-text="share.percent + '%'"></td>
+                    <td class="py-2 px-3 text-right font-mono-num font-bold text-slate-900" x-text="formatRupiah(share.nominal)"></td>
+                    <td class="py-2 px-3 text-right font-mono-num font-semibold text-slate-600" x-text="share.percent + '%'"></td>
+                  </tr>
+                </template>
+              </tbody>
+              <tfoot>
+                <tr class="bg-slate-100 font-black border-t-2 border-slate-300 text-slate-900">
+                  <td colspan="2" class="py-2 px-3 text-right uppercase text-[11px]">Total Laba Bagi Hasil:</td>
+                  <td class="py-2 px-3 text-center font-mono text-xs" x-text="reportProfitSharingTotalPercent + '%'"></td>
+                  <td class="py-2 px-3 text-right font-mono-num text-teal-700 text-xs" x-text="formatRupiah(reportProfitSharingNominal)"></td>
+                  <td class="py-2 px-3 text-right font-mono-num text-xs">100%</td>
+                </tr>
+              </tfoot>
+            </table>
+          </div>
+
+        </div>
+
+        <!-- Kasus B: Rincian Keuangan per Kategori & Neraca Kas (Laporan Komprehensif) -->
+        <template x-if="reportType === 'komprehensif'">
+          <div class="mb-6 space-y-5">
+            <!-- Rincian per Kategori -->
+            <div class="avoid-break">
+              <h3 class="text-xs font-black uppercase tracking-wider text-slate-800 mb-2 flex items-center space-x-1.5">
+                <i class="fa-solid fa-chart-pie text-emerald-700 text-xs"></i>
+                <span>Rincian Keuangan per Kategori</span>
+              </h3>
+              <table class="w-full text-xs text-left border border-slate-300">
+                <thead>
+                  <tr class="bg-slate-100 text-slate-700 font-extrabold uppercase text-[10px] border-b border-slate-300">
+                    <th class="py-2 px-2.5 w-10 text-center">No</th>
+                    <th class="py-2 px-3">Nama Kategori</th>
+                    <th class="py-2 px-2.5 text-center w-24">Tipe</th>
+                    <th class="py-2 px-3 text-center w-24">Transaksi</th>
+                    <th class="py-2 px-3 text-right">Total Nominal (Rp)</th>
+                    <th class="py-2 px-3 text-right w-20">Porsi</th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-200">
+                  <template x-if="reportCategoryBreakdown.length === 0">
+                    <tr>
+                      <td colspan="6" class="py-3 px-3 text-center text-slate-400 italic">Tidak ada transaksi tercatat pada periode ini.</td>
+                    </tr>
+                  </template>
+                  <template x-for="(cat, idx) in reportCategoryBreakdown" :key="cat.nama">
+                    <tr class="hover:bg-slate-50">
+                      <td class="py-2 px-2.5 text-center font-mono text-[11px] text-slate-500" x-text="idx + 1"></td>
+                      <td class="py-2 px-3 font-bold text-slate-800" x-text="cat.nama"></td>
+                      <td class="py-2 px-2.5 text-center">
+                        <span class="px-2 py-0.5 rounded text-[9px] font-extrabold uppercase"
+                              :class="cat.tipe === 'PEMASUKAN' ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-800'"
+                              x-text="cat.tipe"></span>
+                      </td>
+                      <td class="py-2 px-3 text-center font-mono text-slate-600" x-text="cat.count + ' tx'"></td>
+                      <td class="py-2 px-3 text-right font-mono-num font-bold"
+                          :class="cat.tipe === 'PEMASUKAN' ? 'text-emerald-700' : 'text-rose-700'"
+                          x-text="(cat.tipe === 'PEMASUKAN' ? '+ ' : '- ') + formatRupiah(cat.total)"></td>
+                      <td class="py-2 px-3 text-right font-mono-num font-semibold text-slate-600" x-text="cat.percent + '%'"></td>
+                    </tr>
+                  </template>
+                </tbody>
+              </table>
+            </div>
+
+            <!-- Posisi Saldo Kas & Mutasi Rekening -->
+            <div class="avoid-break">
+              <h3 class="text-xs font-black uppercase tracking-wider text-slate-800 mb-2 flex items-center space-x-1.5">
+                <i class="fa-solid fa-building-columns text-blue-700 text-xs"></i>
+                <span>Posisi Saldo Kas & Arus Mutasi Rekening</span>
+              </h3>
+              <table class="w-full text-xs text-left border border-slate-300">
+                <thead>
+                  <tr class="bg-slate-100 text-slate-700 font-extrabold uppercase text-[10px] border-b border-slate-300">
+                    <th class="py-2 px-3">Akun Rekening</th>
+                    <th class="py-2 px-2.5 text-center w-20">Tipe</th>
+                    <th class="py-2 px-3 text-right w-24">Dana Masuk</th>
+                    <th class="py-2 px-3 text-right w-24">Dana Keluar</th>
+                    <th class="py-2 px-3 text-right w-28">Arus Bersih</th>
+                    <th class="py-2 px-3 text-right font-black w-36 whitespace-nowrap">Saldo Terkini</th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-200">
+                  <template x-for="acc in reportAccountBreakdown" :key="acc.accountId">
+                    <tr class="hover:bg-slate-50">
+                      <td class="py-2 px-3 font-bold text-slate-800 break-words" x-text="acc.namaAkun"></td>
+                      <td class="py-2 px-2.5 text-center font-semibold text-slate-500 uppercase text-[10px] whitespace-nowrap" x-text="acc.tipeAkun"></td>
+                      <td class="py-2 px-3 text-right font-mono-num text-emerald-700 whitespace-nowrap" x-text="formatRupiah(acc.totalMasuk)"></td>
+                      <td class="py-2 px-3 text-right font-mono-num text-rose-700 whitespace-nowrap" x-text="formatRupiah(acc.totalKeluar)"></td>
+                      <td class="py-2 px-3 text-right font-mono-num font-bold whitespace-nowrap"
+                          :class="acc.netFlow >= 0 ? 'text-emerald-700' : 'text-rose-700'"
+                          x-text="(acc.netFlow >= 0 ? '+ ' : '') + formatRupiah(acc.netFlow)"></td>
+                      <td class="py-2 px-3 text-right font-mono-num font-black text-slate-900 whitespace-nowrap" x-text="formatRupiah(acc.saldoSekarang)"></td>
+                    </tr>
+                  </template>
+                </tbody>
+                <tfoot>
+                  <tr class="bg-slate-100 font-black border-t-2 border-slate-300 text-slate-900">
+                    <td colspan="5" class="py-2.5 px-3 text-right uppercase text-[11px] font-extrabold whitespace-nowrap">Total Saldo Kas Likuid:</td>
+                    <td class="py-2.5 px-3 text-right font-mono-num text-blue-700 text-xs font-black whitespace-nowrap" x-text="formatRupiah(reportTotalBalance)"></td>
+                  </tr>
+                </tfoot>
+              </table>
+            </div>
+          </div>
+        </template>
+
+        <!-- 5. TABEL DAFTAR MUTASI TRANSAKSI -->
+        <!-- Kasus A: Transaksi Beban Terpilih (Operasional) -->
+        <div x-show="reportType === 'operasional'" class="mb-6">
+          <div class="flex items-center justify-between mb-2 avoid-break">
+            <h3 class="text-xs font-black uppercase tracking-wider text-slate-800 flex items-center space-x-1.5">
+              <i class="fa-solid fa-list-check text-emerald-700 text-xs"></i>
+              <span>Daftar Transaksi Beban Terpilih (<span x-text="reportOperationalFilteredTransactions.length"></span>)</span>
+            </h3>
+            <span class="text-[10px] text-slate-500">Urutan kronologis transaksi</span>
+          </div>
+
+          <table class="w-full text-xs text-left border border-slate-300">
+            <thead>
+              <tr class="bg-slate-100 text-slate-700 font-extrabold uppercase text-[10px] border-b border-slate-300">
+                <th class="py-2 px-2 text-center w-8">No</th>
+                <th class="py-2 px-2.5 w-24">Tanggal</th>
+                <th class="py-2 px-2.5">Akun Rekening</th>
+                <th class="py-2 px-2.5">Kategori</th>
+                <th class="py-2 px-2.5">Keterangan / Deskripsi</th>
+                <th class="py-2 px-2 text-center w-20">Petugas</th>
+                <th class="py-2 px-3 text-right w-28">Nominal</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-slate-200">
+              <template x-if="reportOperationalFilteredTransactions.length === 0">
+                <tr>
+                  <td colspan="7" class="py-4 px-3 text-center text-slate-400 italic">Tidak ada transaksi beban terpilih pada filter periode ini.</td>
+                </tr>
+              </template>
+              <template x-for="(t, idx) in reportOperationalFilteredTransactions" :key="t.TransactionID">
+                <tr class="hover:bg-slate-50">
+                  <td class="py-1.5 px-2 text-center font-mono text-[10px] text-slate-400" x-text="idx + 1"></td>
+                  <td class="py-1.5 px-2.5 font-mono text-[10px] text-slate-600 whitespace-nowrap" x-text="formatDateOnly(t.Tanggal)"></td>
+                  <td class="py-1.5 px-2.5 font-medium text-slate-800 break-words leading-tight"
+                      x-text="allAccounts.find(a => a.AccountID === t.AccountID)?.NamaAkun || t.AccountID"></td>
+                  <td class="py-1.5 px-2.5 font-semibold text-slate-700 break-words leading-tight"
+                      x-text="allCategories.find(c => c.CategoryID === t.CategoryID)?.NamaKategori || '-'"></td>
+                  <td class="py-1.5 px-2.5 text-slate-600 break-words leading-tight" x-text="t.Deskripsi || '-'"></td>
+                  <td class="py-1.5 px-2 text-center text-[10px] text-slate-500 font-mono whitespace-nowrap" x-text="t.KasirUsername || '-'"></td>
+                  <td class="py-1.5 px-3 text-right font-mono-num font-bold text-rose-700 whitespace-nowrap"
+                      x-text="'- ' + formatRupiah(t.Nominal)"></td>
+                </tr>
+              </template>
+            </tbody>
+            <tfoot>
+              <tr class="bg-slate-100 font-black border-t-2 border-slate-300 text-slate-900">
+                <td colspan="6" class="py-2.5 px-3 text-right uppercase text-[11px] font-extrabold whitespace-nowrap">Total Pemotong:</td>
+                <td class="py-2.5 px-3 text-right font-mono-num text-rose-700 text-xs font-black whitespace-nowrap" x-text="'- ' + formatRupiah(reportOperationalTotalExpense)"></td>
+              </tr>
+            </tfoot>
+          </table>
+        </div>
+
+        <!-- Kasus B: Daftar Mutasi Transaksi Keseluruhan (Komprehensif) -->
+        <template x-if="reportType === 'komprehensif'">
+          <div class="mb-6">
+            <div class="flex items-center justify-between mb-2 avoid-break">
+              <h3 class="text-xs font-black uppercase tracking-wider text-slate-800 flex items-center space-x-1.5">
+                <i class="fa-solid fa-list-check text-emerald-700 text-xs"></i>
+                <span>Daftar Transaksi Keuangan Keseluruhan (<span x-text="reportFilteredTransactions.length"></span>)</span>
+              </h3>
+              <span class="text-[10px] text-slate-500">Urutan kronologis transaksi</span>
+            </div>
+
+            <table class="w-full text-xs text-left border border-slate-300">
+              <thead>
+                <tr class="bg-slate-100 text-slate-700 font-extrabold uppercase text-[10px] border-b border-slate-300">
+                  <th class="py-2 px-2 text-center w-8">No</th>
+                  <th class="py-2 px-2.5 w-24">Tanggal</th>
+                  <th class="py-2 px-2 text-center w-16">Jenis</th>
+                  <th class="py-2 px-2.5">Akun Rekening</th>
+                  <th class="py-2 px-2.5">Kategori</th>
+                  <th class="py-2 px-2.5">Keterangan / Deskripsi</th>
+                  <th class="py-2 px-2 text-center w-16">Petugas</th>
+                  <th class="py-2 px-3 text-right w-28 whitespace-nowrap">Nominal</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-slate-200">
+                <template x-if="reportFilteredTransactions.length === 0">
+                  <tr>
+                    <td colspan="8" class="py-4 px-3 text-center text-slate-400 italic">Tidak ada transaksi pada filter periode ini.</td>
+                  </tr>
+                </template>
+                <template x-for="(t, idx) in reportFilteredTransactions" :key="t.TransactionID">
+                  <tr class="hover:bg-slate-50">
+                    <td class="py-1.5 px-2 text-center font-mono text-[10px] text-slate-400" x-text="idx + 1"></td>
+                    <td class="py-1.5 px-2.5 font-mono text-[10px] text-slate-600 whitespace-nowrap" x-text="formatDateOnly(t.Tanggal)"></td>
+                    <td class="py-1.5 px-2 text-center">
+                      <span class="px-1.5 py-0.5 rounded text-[9px] font-extrabold uppercase whitespace-nowrap"
+                            :class="t.TipeTransaksi === 'PEMASUKAN' ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-800'"
+                            x-text="t.TipeTransaksi === 'PEMASUKAN' ? 'Masuk' : 'Keluar'"></span>
+                    </td>
+                    <td class="py-1.5 px-2.5 font-medium text-slate-800 break-words leading-tight"
+                        x-text="allAccounts.find(a => a.AccountID === t.AccountID)?.NamaAkun || t.AccountID"></td>
+                    <td class="py-1.5 px-2.5 font-semibold text-slate-700 break-words leading-tight"
+                        x-text="allCategories.find(c => c.CategoryID === t.CategoryID)?.NamaKategori || '-'"></td>
+                    <td class="py-1.5 px-2.5 text-slate-600 break-words leading-tight" x-text="t.Deskripsi || '-'"></td>
+                    <td class="py-1.5 px-2 text-center text-[10px] text-slate-500 font-mono whitespace-nowrap" x-text="t.KasirUsername || '-'"></td>
+                    <td class="py-1.5 px-3 text-right font-mono-num font-bold whitespace-nowrap"
+                        :class="t.TipeTransaksi === 'PEMASUKAN' ? 'text-emerald-700' : 'text-rose-700'"
+                        x-text="(t.TipeTransaksi === 'PEMASUKAN' ? '+ ' : '- ') + formatRupiah(t.Nominal)"></td>
+                  </tr>
+                </template>
+              </tbody>
+              <tfoot>
+                <tr class="bg-slate-100 font-black border-t-2 border-slate-300 text-slate-900">
+                  <td colspan="7" class="py-2.5 px-3 text-right uppercase text-[11px] font-extrabold whitespace-nowrap">Surplus / Defisit Bersih (Arus Kas):</td>
+                  <td class="py-2.5 px-3 text-right font-mono-num text-xs font-black whitespace-nowrap"
+                      :class="reportNetSurplus >= 0 ? 'text-emerald-700' : 'text-rose-700'"
+                      x-text="(reportNetSurplus >= 0 ? '+ ' : '') + formatRupiah(reportNetSurplus)"></td>
+                </tr>
+              </tfoot>
+            </table>
+          </div>
+        </template>
+
+        <!-- FOOTER DOKUMEN RESMI -->
+        <div class="mt-8 pt-3 border-t border-slate-300 flex items-center justify-between text-[9px] text-slate-500 avoid-break gap-2">
+          <span class="truncate">Dicetak otomatis melalui DompetKu Finansial • Sah untuk pelaporan internal</span>
+          <span class="shrink-0 whitespace-nowrap font-mono text-[9px] text-slate-600 text-right" x-text="printDocumentNumber + ' • ' + printGeneratedDate"></span>
+        </div>
+
+      </div>
+
+    </div>
+
+  </div>

@@ -1,0 +1,151 @@
+  <!-- ================= FLOATING NAVBAR & ACTION MENU (VERSI MOBILE) ================= -->
+  
+  <!-- Backdrop saat Action Menu terbuka -->
+  <div x-show="showMobileActionMenu" 
+       @keydown.escape.window="showMobileActionMenu = false"
+       x-transition:enter="transition-opacity ease-out duration-200"
+       x-transition:enter-start="opacity-0"
+       x-transition:enter-end="opacity-100"
+       x-transition:leave="transition-opacity ease-in duration-150"
+       x-transition:leave-start="opacity-100"
+       x-transition:leave-end="opacity-0"
+       @click="showMobileActionMenu = false"
+       class="fixed inset-0 bg-slate-950/55 backdrop-blur-xs z-30 md:hidden" 
+       style="display: none;"></div>
+
+  <!-- Popup Action Menu (Bento Grid 2+1) Melayang di Atas Navbar -->
+  <div x-show="showMobileActionMenu"
+       x-transition:enter="transition-all ease-out duration-200"
+       x-transition:enter-start="opacity-0 translate-y-5 scale-95"
+       x-transition:enter-end="opacity-100 translate-y-0 scale-100"
+       x-transition:leave="transition-all ease-in duration-150"
+       x-transition:leave-start="opacity-100 translate-y-0 scale-100"
+       x-transition:leave-end="opacity-0 translate-y-5 scale-95"
+       class="md:hidden fixed bottom-[6.75rem] left-4 right-4 z-40 max-w-[336px] mx-auto"
+       style="display: none;">
+    
+    <div class="relative bg-white/95 dark:bg-slate-900/95 rounded-3xl p-3.5 shadow-2xl shadow-slate-900/30 dark:shadow-black/80 border border-slate-200/90 dark:border-slate-800/90 backdrop-blur-2xl space-y-2.5">
+      
+      <!-- Header + Badge Dompet Aktif -->
+      <div class="px-1 pb-2 flex items-center justify-between gap-2 border-b border-slate-100 dark:border-slate-800/80">
+        <span class="text-[10px] font-extrabold text-slate-400 dark:text-slate-400 uppercase tracking-wider shrink-0">Aksi Transaksi</span>
+        <div class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-slate-100/90 dark:bg-slate-800/90 border border-slate-200/70 dark:border-slate-700/70 min-w-0 max-w-[180px]">
+          <span class="w-4 h-4 rounded-md flex items-center justify-center text-white text-[9px] shrink-0"
+                :style="'background-color: ' + (activeWallet?.Warna || '#059669')">
+            <i class="fa-solid" :class="activeWallet?.Ikon || 'fa-wallet'"></i>
+          </span>
+          <span class="text-[11px] font-bold text-slate-700 dark:text-slate-200 truncate" x-text="activeWallet?.NamaDompet || 'Dompet Aktif'"></span>
+        </div>
+      </div>
+
+      <!-- Baris Atas: Bento 2 Kolom (Uang Keluar & Uang Masuk) -->
+      <div class="grid grid-cols-2 gap-2.5">
+        
+        <!-- 1. Uang Keluar (Pengeluaran) -->
+        <button @click="showMobileActionMenu = false; openAddTxnModal('PENGELUARAN', true)" id="action-mobile-expense"
+                class="flex flex-col items-start justify-between p-3.5 rounded-2xl bg-rose-50/85 dark:bg-rose-950/35 hover:bg-rose-100/80 dark:hover:bg-rose-950/60 border border-rose-200/75 dark:border-rose-800/50 active:scale-[0.97] transition-all group text-left cursor-pointer">
+          <div class="w-full flex items-center justify-between mb-3">
+            <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-rose-500 to-rose-600 text-white flex items-center justify-center text-base shadow-md shadow-rose-500/25 group-hover:scale-105 transition-transform">
+              <i class="fa-solid fa-arrow-up"></i>
+            </div>
+            <i class="fa-solid fa-chevron-right text-[10px] text-rose-400/80 group-hover:translate-x-0.5 transition-transform"></i>
+          </div>
+          <div>
+            <h4 class="text-sm font-extrabold text-slate-900 dark:text-white leading-tight">Uang Keluar</h4>
+            <p class="text-[11px] text-rose-700/75 dark:text-rose-300/75 mt-0.5 leading-snug">Belanja &amp; beban</p>
+          </div>
+        </button>
+
+        <!-- 2. Uang Masuk (Pemasukan) -->
+        <button @click="showMobileActionMenu = false; openAddTxnModal('PEMASUKAN', true)" id="action-mobile-income"
+                class="flex flex-col items-start justify-between p-3.5 rounded-2xl bg-emerald-50/85 dark:bg-emerald-950/35 hover:bg-emerald-100/80 dark:hover:bg-emerald-950/60 border border-emerald-200/75 dark:border-emerald-800/50 active:scale-[0.97] transition-all group text-left cursor-pointer">
+          <div class="w-full flex items-center justify-between mb-3">
+            <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-emerald-500 to-teal-600 text-white flex items-center justify-center text-base shadow-md shadow-emerald-500/25 group-hover:scale-105 transition-transform">
+              <i class="fa-solid fa-arrow-down"></i>
+            </div>
+            <i class="fa-solid fa-chevron-right text-[10px] text-emerald-500/80 group-hover:translate-x-0.5 transition-transform"></i>
+          </div>
+          <div>
+            <h4 class="text-sm font-extrabold text-slate-900 dark:text-white leading-tight">Uang Masuk</h4>
+            <p class="text-[11px] text-emerald-700/75 dark:text-emerald-300/75 mt-0.5 leading-snug">Penjualan &amp; gaji</p>
+          </div>
+        </button>
+
+      </div>
+
+      <!-- Baris Bawah: Full Width (Pindah Dana) -->
+      <button @click="showMobileActionMenu = false; openTransferModal()" id="action-mobile-transfer"
+              class="w-full flex items-center justify-between gap-3 p-3 rounded-2xl bg-blue-50/85 dark:bg-blue-950/35 hover:bg-blue-100/80 dark:hover:bg-blue-950/60 border border-blue-200/75 dark:border-blue-800/50 active:scale-[0.98] transition-all group text-left cursor-pointer">
+        <div class="flex items-center gap-3 min-w-0">
+          <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-blue-500 to-indigo-600 text-white flex items-center justify-center text-sm shadow-md shadow-blue-500/25 group-hover:scale-105 transition-transform shrink-0">
+            <i class="fa-solid fa-arrow-right-arrow-left"></i>
+          </div>
+          <div class="min-w-0">
+            <h4 class="text-sm font-extrabold text-slate-900 dark:text-white leading-tight">Pindah Dana</h4>
+            <p class="text-[11px] text-blue-700/75 dark:text-blue-300/75 mt-0.5 truncate">Transfer saldo antar akun</p>
+          </div>
+        </div>
+        <div class="w-7 h-7 rounded-lg bg-white/70 dark:bg-slate-800/70 text-blue-500 flex items-center justify-center shrink-0 group-hover:translate-x-0.5 transition-transform">
+          <i class="fa-solid fa-chevron-right text-[10px]"></i>
+        </div>
+      </button>
+
+      <!-- Pointer Segitiga Kecil Mengarah ke Tombol Tengah -->
+      <div class="w-3.5 h-3.5 bg-white/95 dark:bg-slate-900/95 border-r border-b border-slate-200/90 dark:border-slate-800/90 rotate-45 absolute -bottom-[7px] left-1/2 -translate-x-1/2 pointer-events-none"></div>
+    </div>
+  </div>
+
+  <!-- Dock Navbar Bawah -->
+  <nav x-show="isLoggedIn" x-cloak 
+       :class="isSidebarOpen ? 'opacity-0 pointer-events-none translate-y-8' : 'opacity-100 translate-y-0'"
+       class="md:hidden fixed bottom-3 sm:bottom-4 inset-x-0 z-30 flex justify-center px-3 sm:px-4 pointer-events-none transition-all duration-300" 
+       style="padding-bottom: max(0.25rem, env(safe-area-inset-bottom));">
+    <div class="w-full max-w-sm sm:max-w-md glass-card rounded-3xl p-1.5 shadow-2xl shadow-slate-900/20 dark:shadow-black/70 border border-slate-200/90 dark:border-slate-800/90 backdrop-blur-2xl pointer-events-auto">
+      <div class="grid grid-cols-5 items-center">
+        
+        <!-- Tab 1: Dashboard -->
+        <button @click="showMobileActionMenu = false; activeTab = 'dashboard'" id="mobile-nav-dashboard"
+                class="flex flex-col items-center justify-center py-2 px-1 rounded-2xl transition-all cursor-pointer"
+                :class="activeTab === 'dashboard' ? 'text-emerald-600 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950/70 font-bold' : 'text-slate-400 dark:text-slate-500 hover:text-slate-600 dark:hover:text-slate-300'">
+          <i class="fa-solid fa-gauge text-base"></i>
+          <span class="text-[10px] mt-0.5 tracking-tight font-medium">Home</span>
+        </button>
+
+        <!-- Tab 2: Dompet -->
+        <button @click="showMobileActionMenu = false; activeTab = 'accounts'" id="mobile-nav-accounts"
+                class="flex flex-col items-center justify-center py-2 px-1 rounded-2xl transition-all cursor-pointer"
+                :class="activeTab === 'accounts' ? 'text-emerald-600 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950/70 font-bold' : 'text-slate-400 dark:text-slate-500 hover:text-slate-600 dark:hover:text-slate-300'">
+          <i class="fa-solid fa-wallet text-base"></i>
+          <span class="text-[10px] mt-0.5 tracking-tight font-medium">Dompet</span>
+        </button>
+
+        <!-- Tab 3: Center Toggle Action Launcher Button -->
+        <div class="flex items-center justify-center">
+          <button @click="showMobileActionMenu = !showMobileActionMenu" id="mobile-nav-action-center"
+                  class="w-12 h-12 -mt-7 rounded-2xl text-white flex flex-col items-center justify-center shadow-lg active:scale-95 transition-all duration-200 border-2 border-white dark:border-slate-900 cursor-pointer"
+                  :class="showMobileActionMenu
+                    ? 'bg-gradient-to-tr from-rose-500 to-rose-600 shadow-rose-500/35'
+                    : 'bg-gradient-to-tr from-emerald-600 via-teal-600 to-blue-600 shadow-emerald-500/30'">
+            <i class="fa-solid fa-plus text-base transition-transform duration-300 text-white"
+               :class="showMobileActionMenu ? 'rotate-45' : 'rotate-0'"></i>
+          </button>
+        </div>
+
+        <!-- Tab 4: Mutasi -->
+        <button @click="showMobileActionMenu = false; activeTab = 'transactions'" id="mobile-nav-transactions"
+                class="flex flex-col items-center justify-center py-2 px-1 rounded-2xl transition-all cursor-pointer"
+                :class="activeTab === 'transactions' ? 'text-emerald-600 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950/70 font-bold' : 'text-slate-400 dark:text-slate-500 hover:text-slate-600 dark:hover:text-slate-300'">
+          <i class="fa-solid fa-clock-rotate-left text-base"></i>
+          <span class="text-[10px] mt-0.5 tracking-tight font-medium">Mutasi</span>
+        </button>
+
+        <!-- Tab 5: Menu / Drawer Sidebar -->
+        <button @click="showMobileActionMenu = false; isSidebarOpen = true" id="mobile-nav-menu"
+                class="flex flex-col items-center justify-center py-2 px-1 rounded-2xl text-slate-400 dark:text-slate-500 hover:text-slate-600 dark:hover:text-slate-300 transition-all cursor-pointer">
+          <i class="fa-solid fa-bars-staggered text-base"></i>
+          <span class="text-[10px] mt-0.5 tracking-tight font-medium">Menu</span>
+        </button>
+
+      </div>
+    </div>
+  </nav>

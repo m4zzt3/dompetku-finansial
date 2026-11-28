@@ -1,0 +1,256 @@
+  <!-- ================= MODAL: CATAT TRANSAKSI (PEMASUKAN / PENGELUARAN) ================= -->
+  <div x-show="showTxnModal" class="fixed inset-0 z-50 flex items-center justify-center p-4 overflow-y-auto" style="display: none;">
+    <div class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm" @click="showTxnModal = false"></div>
+    
+    <div class="relative w-full max-w-lg max-h-[92vh] flex flex-col bg-white dark:bg-slate-900 rounded-3xl shadow-2xl border border-slate-200 dark:border-slate-800 z-10 overflow-hidden">
+      
+      <!-- Pinned Modal Header -->
+      <div class="flex items-center justify-between p-5 sm:p-6 pb-4 border-b border-slate-100 dark:border-slate-800 shrink-0">
+        <div class="flex items-center space-x-3">
+          <div class="w-10 h-10 rounded-2xl flex items-center justify-center text-white text-base shadow-sm transition-all"
+               :class="txnForm.TipeTransaksi === 'PENGELUARAN' ? 'bg-gradient-to-tr from-rose-600 to-rose-500 shadow-rose-500/25' : 'bg-gradient-to-tr from-emerald-600 to-teal-500 shadow-emerald-500/25'">
+            <i class="fa-solid" :class="txnForm.TipeTransaksi === 'PENGELUARAN' ? 'fa-arrow-up' : 'fa-arrow-down'"></i>
+          </div>
+          <div>
+            <h3 class="text-base sm:text-lg font-bold text-slate-900 dark:text-white" 
+                x-text="txnForm.TransactionID 
+                  ? ('Edit ' + (txnForm.TipeTransaksi === 'PENGELUARAN' ? 'Uang Keluar' : 'Uang Masuk'))
+                  : (isTxnTypeFixed 
+                      ? (txnForm.TipeTransaksi === 'PENGELUARAN' ? 'Catat Uang Keluar' : 'Catat Uang Masuk') 
+                      : 'Catat Transaksi')"></h3>
+            <p class="text-[11px] text-slate-400 font-medium leading-none mt-0.5"
+               x-text="txnForm.TipeTransaksi === 'PENGELUARAN' ? 'Pengeluaran kas / belanja' : 'Pemasukan kas / pendapatan'"></p>
+          </div>
+        </div>
+        <button @click="showTxnModal = false" class="w-8 h-8 rounded-full flex items-center justify-center text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer">
+          <i class="fa-solid fa-xmark text-lg"></i>
+        </button>
+      </div>
+
+      <!-- Form Container -->
+      <form @submit.prevent="submitTransaction()" class="flex flex-col flex-1 min-h-0 overflow-hidden">
+        
+        <!-- Scrollable Content Body -->
+        <div class="p-5 sm:p-6 overflow-y-auto custom-scrollbar space-y-4 flex-1">
+          
+          <!-- Segmented Type Selector (Hanya muncul jika tipe transaksi TIDAK dikunci) -->
+          <div x-show="!isTxnTypeFixed" class="grid grid-cols-2 p-1.5 rounded-2xl bg-slate-100 dark:bg-slate-800 transition-all">
+            <button type="button" @click="setTxnType('PENGELUARAN')"
+                    class="py-2.5 rounded-xl text-xs sm:text-sm font-bold flex items-center justify-center space-x-2 transition-all cursor-pointer"
+                    :class="txnForm.TipeTransaksi === 'PENGELUARAN' ? 'bg-rose-600 text-white shadow-md' : 'text-slate-600 dark:text-slate-400'">
+              <i class="fa-solid fa-arrow-up"></i>
+              <span>Uang Keluar</span>
+            </button>
+            <button type="button" @click="setTxnType('PEMASUKAN')"
+                    class="py-2.5 rounded-xl text-xs sm:text-sm font-bold flex items-center justify-center space-x-2 transition-all cursor-pointer"
+                    :class="txnForm.TipeTransaksi === 'PEMASUKAN' ? 'bg-emerald-600 text-white shadow-md' : 'text-slate-600 dark:text-slate-400'">
+              <i class="fa-solid fa-arrow-down"></i>
+              <span>Uang Masuk</span>
+            </button>
+          </div>
+
+          <!-- Akun & Tanggal Grid (Shared untuk Seluruh Transaksi dalam Sesi ini) -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <!-- Pilih Akun -->
+            <div>
+              <div class="flex items-center justify-between mb-1.5">
+                <label class="block text-xs font-semibold text-slate-600 dark:text-slate-300">Akun / Sumber Dana</label>
+                <template x-if="accounts.find(a => a.AccountID === txnForm.AccountID)">
+                  <span class="inline-flex items-center space-x-1.5 text-[11px] font-semibold text-slate-500">
+                    <span class="w-2.5 h-2.5 rounded-full shrink-0" :style="'background-color: ' + (accounts.find(a => a.AccountID === txnForm.AccountID)?.Warna || '#059669')"></span>
+                    <span class="truncate max-w-[120px]" x-text="accounts.find(a => a.AccountID === txnForm.AccountID)?.NamaAkun"></span>
+                  </span>
+                </template>
+              </div>
+              <select x-model="txnForm.AccountID" required
+                      class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/80 text-xs sm:text-sm font-medium focus:outline-none cursor-pointer">
+                <template x-for="a in accounts" :key="a.AccountID">
+                  <option :value="a.AccountID" x-text="`${a.NamaAkun} (${formatRupiah(a.SaldoSekarang)})`"></option>
+                </template>
+              </select>
+            </div>
+
+            <!-- Tanggal (Pilih Tanggal Sekali Klik) -->
+            <div>
+              <div class="flex items-center justify-between mb-1.5">
+                <label class="block text-xs font-semibold text-slate-600 dark:text-slate-300">Tanggal</label>
+                <div class="flex items-center space-x-1">
+                  <button type="button" @click="setDateToday('txn')"
+                          class="text-[10px] font-bold px-2 py-0.5 rounded-md transition-colors cursor-pointer"
+                          :class="isDateToday(txnForm.TanggalDate) 
+                            ? 'bg-emerald-100 dark:bg-emerald-950/80 text-emerald-700 dark:text-emerald-300' 
+                            : 'bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 text-slate-600 dark:text-slate-300'">
+                    Hari Ini
+                  </button>
+                  <button type="button" @click="setDateYesterday('txn')"
+                          class="text-[10px] font-bold px-2 py-0.5 rounded-md transition-colors cursor-pointer"
+                          :class="isDateYesterday(txnForm.TanggalDate) 
+                            ? 'bg-emerald-100 dark:bg-emerald-950/80 text-emerald-700 dark:text-emerald-300' 
+                            : 'bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 text-slate-600 dark:text-slate-300'">
+                    Kemarin
+                  </button>
+                </div>
+              </div>
+              <div class="relative w-full cursor-pointer">
+                <input type="date" x-model="txnForm.TanggalDate" id="txn-input-date"
+                       @click="openDatePicker($el)"
+                       @focus="openDatePicker($el)"
+                       class="date-picker-single-click w-full pl-3.5 pr-9 py-2.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-slate-800 dark:text-white text-xs sm:text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-emerald-500 cursor-pointer">
+                <div class="absolute inset-y-0 right-0 pr-3 flex items-center pointer-events-none text-slate-400">
+                  <i class="fa-solid fa-calendar-days text-xs"></i>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- DAFTAR ITEM TRANSAKSI (MULTI-TRANSAKSI) -->
+          <div class="space-y-3 pt-1">
+            <div class="flex items-center justify-between">
+              <div class="flex items-center space-x-2">
+                <span class="text-xs font-bold uppercase tracking-wider text-slate-400 dark:text-slate-400">Daftar Transaksi</span>
+                <span class="px-2 py-0.5 rounded-full text-[10px] font-bold"
+                      :class="txnForm.TipeTransaksi === 'PENGELUARAN' ? 'bg-rose-100 text-rose-700 dark:bg-rose-950/80 dark:text-rose-300' : 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950/80 dark:text-emerald-300'"
+                      x-text="txnItems.length + ' Item'"></span>
+              </div>
+              <template x-if="!txnForm.TransactionID">
+                <button type="button" @click="addTxnItem()"
+                        class="text-xs font-bold flex items-center space-x-1 cursor-pointer transition-colors"
+                        :class="txnForm.TipeTransaksi === 'PENGELUARAN' ? 'text-rose-600 dark:text-rose-400 hover:text-rose-700' : 'text-emerald-600 dark:text-emerald-400 hover:text-emerald-700'">
+                  <i class="fa-solid fa-plus text-[10px]"></i>
+                  <span>Tambah Baris</span>
+                </button>
+              </template>
+            </div>
+
+            <!-- Loop Tiap Item Transaksi -->
+            <div class="space-y-3">
+              <template x-for="(item, index) in txnItems" :key="item.id">
+                <div class="p-3.5 sm:p-4 rounded-2xl border transition-all"
+                     :class="txnItems.length > 1 
+                       ? 'bg-slate-50/80 dark:bg-slate-800/50 border-slate-200/80 dark:border-slate-700/80 shadow-xs' 
+                       : 'bg-white dark:bg-slate-900 border-slate-100 dark:border-slate-800'">
+                  
+                  <!-- Header Baris (jika > 1 item) -->
+                  <div class="flex items-center justify-between mb-2.5 pb-2 border-b border-slate-200/60 dark:border-slate-700/60" x-show="txnItems.length > 1">
+                    <div class="flex items-center space-x-2">
+                      <span class="w-5 h-5 rounded-full text-white text-[10px] font-bold flex items-center justify-center"
+                            :class="txnForm.TipeTransaksi === 'PENGELUARAN' ? 'bg-rose-500' : 'bg-emerald-500'"
+                            x-text="index + 1"></span>
+                      <span class="text-xs font-bold text-slate-700 dark:text-slate-200" x-text="'Transaksi #' + (index + 1)"></span>
+                    </div>
+                    <button type="button" @click="removeTxnItem(index)"
+                            class="text-slate-400 hover:text-rose-500 text-xs px-2 py-1 rounded-lg hover:bg-rose-50 dark:hover:bg-rose-950/40 transition-colors cursor-pointer"
+                            title="Hapus baris ini">
+                      <i class="fa-solid fa-trash-can mr-1 text-[10px]"></i>
+                      <span>Hapus</span>
+                    </button>
+                  </div>
+
+                  <!-- Grid Nominal & Kategori -->
+                  <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-2.5">
+                    <!-- Nominal -->
+                    <div>
+                      <label class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">
+                        Nominal (Rp)
+                      </label>
+                      <div class="relative">
+                        <span class="absolute left-3.5 top-1/2 -translate-y-1/2 font-bold text-slate-400 text-xs">Rp</span>
+                        <input type="number" x-model.number="item.Nominal" placeholder="0" required min="1"
+                               class="w-full pl-10 pr-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-base font-bold font-mono-num focus:ring-2 focus:outline-none"
+                               :class="txnForm.TipeTransaksi === 'PENGELUARAN' ? 'focus:ring-rose-500 focus:border-rose-500' : 'focus:ring-emerald-500 focus:border-emerald-500'">
+                      </div>
+                      <!-- Quick Chips Tambah Nominal -->
+                      <div class="flex flex-wrap gap-1 mt-1.5">
+                        <button type="button" @click="addQuickNominal(item, 10000)" class="px-2 py-0.5 rounded-md bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 text-[10px] font-semibold text-slate-600 dark:text-slate-300 transition-colors cursor-pointer">+10 Rb</button>
+                        <button type="button" @click="addQuickNominal(item, 20000)" class="px-2 py-0.5 rounded-md bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 text-[10px] font-semibold text-slate-600 dark:text-slate-300 transition-colors cursor-pointer">+20 Rb</button>
+                        <button type="button" @click="addQuickNominal(item, 50000)" class="px-2 py-0.5 rounded-md bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 text-[10px] font-semibold text-slate-600 dark:text-slate-300 transition-colors cursor-pointer">+50 Rb</button>
+                        <button type="button" @click="addQuickNominal(item, 100000)" class="px-2 py-0.5 rounded-md bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 text-[10px] font-semibold text-slate-600 dark:text-slate-300 transition-colors cursor-pointer">+100 Rb</button>
+                      </div>
+                    </div>
+
+                    <!-- Kategori -->
+                    <div>
+                      <label class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">Kategori</label>
+                      <select x-model="item.CategoryID" required
+                              class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs sm:text-sm font-semibold focus:outline-none cursor-pointer"
+                              :class="txnForm.TipeTransaksi === 'PENGELUARAN' ? 'focus:ring-2 focus:ring-rose-500' : 'focus:ring-2 focus:ring-emerald-500'">
+                        <template x-for="c in categories.filter(c => c.Tipe === txnForm.TipeTransaksi)" :key="c.CategoryID">
+                          <option :value="c.CategoryID" x-text="c.NamaKategori"></option>
+                        </template>
+                      </select>
+                    </div>
+                  </div>
+
+                  <!-- Keterangan / Deskripsi -->
+                  <div>
+                    <label class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">Deskripsi / Keterangan</label>
+                    <input type="text" x-model="item.Deskripsi" placeholder="Misal: Makan siang geprek, Bayar tagihan wifi..."
+                           class="w-full px-3.5 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs sm:text-sm focus:outline-none focus:ring-2"
+                           :class="txnForm.TipeTransaksi === 'PENGELUARAN' ? 'focus:ring-rose-500' : 'focus:ring-emerald-500'">
+                  </div>
+
+                </div>
+              </template>
+            </div>
+
+            <!-- Tombol Tambah Transaksi Lagi (Dashed Card) -->
+            <template x-if="!txnForm.TransactionID">
+              <button type="button" @click="addTxnItem()"
+                      class="w-full py-2.5 px-4 rounded-2xl border-2 border-dashed transition-all flex items-center justify-center space-x-2 text-xs font-bold cursor-pointer"
+                      :class="txnForm.TipeTransaksi === 'PENGELUARAN' 
+                        ? 'border-rose-200 dark:border-rose-900/50 hover:border-rose-500 text-rose-600 dark:text-rose-400 hover:bg-rose-50/50 dark:hover:bg-rose-950/20' 
+                        : 'border-emerald-200 dark:border-emerald-900/50 hover:border-emerald-500 text-emerald-600 dark:text-emerald-400 hover:bg-emerald-50/50 dark:hover:bg-emerald-950/20'">
+                <i class="fa-solid fa-plus text-xs"></i>
+                <span x-text="txnItems.length > 1 ? 'Tambah Transaksi Lagi' : 'Tambah Transaksi Lain (Multi-Transaksi)'"></span>
+              </button>
+            </template>
+          </div>
+
+        </div>
+
+        <!-- Pinned Sticky Footer -->
+        <div class="p-4 sm:p-5 border-t border-slate-100 dark:border-slate-800 bg-slate-50/90 dark:bg-slate-900/90 backdrop-blur-md shrink-0 space-y-3">
+          
+          <!-- Total Summary Bar -->
+          <div class="flex items-center justify-between px-2 text-xs">
+            <span class="text-slate-500 dark:text-slate-400 font-semibold"
+                  x-text="txnForm.TipeTransaksi === 'PENGELUARAN' ? 'Total Pengeluaran:' : 'Total Pemasukan:'"></span>
+            <div class="flex items-baseline space-x-1.5">
+              <span class="text-base sm:text-lg font-extrabold font-mono-num"
+                    :class="txnForm.TipeTransaksi === 'PENGELUARAN' ? 'text-rose-600 dark:text-rose-400' : 'text-emerald-600 dark:text-emerald-400'"
+                    x-text="formatRupiah(totalBatchNominal)"></span>
+              <span class="text-[11px] text-slate-400 font-medium"
+                    x-text="'(' + txnItems.length + ' item)'"
+                    x-show="txnItems.length > 1"></span>
+            </div>
+          </div>
+
+          <!-- Tombol Aksi -->
+          <div class="flex items-center space-x-3">
+            <button type="button" @click="showTxnModal = false"
+                    class="flex-1 py-3 rounded-xl border border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-300 text-xs sm:text-sm font-semibold hover:bg-slate-100 dark:hover:bg-slate-800 active:scale-95 transition-all cursor-pointer">
+              Batal
+            </button>
+            <button type="submit" :disabled="isLoading"
+                    class="group btn-save-animated flex-1 py-3 rounded-xl text-white text-xs sm:text-sm font-bold shadow-md flex items-center justify-center space-x-2 active:scale-95 transition-all cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
+                    :class="txnForm.TipeTransaksi === 'PENGELUARAN' ? 'bg-gradient-to-r from-rose-600 to-pink-600 hover:from-rose-700 hover:to-pink-700 shadow-rose-500/25' : 'bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-700 hover:to-teal-700 shadow-emerald-500/25'">
+              <span x-show="!isLoading" class="flex items-center space-x-2">
+                <i class="fa-solid fa-floppy-disk btn-icon text-xs"></i>
+                <span x-text="txnForm.TransactionID 
+                  ? 'Simpan Perubahan' 
+                  : (txnItems.length > 1 
+                      ? ('Simpan ' + txnItems.length + ' ' + (txnForm.TipeTransaksi === 'PENGELUARAN' ? 'Pengeluaran' : 'Pemasukan')) 
+                      : (txnForm.TipeTransaksi === 'PENGELUARAN' ? 'Simpan Pengeluaran' : 'Simpan Pemasukan'))"></span>
+              </span>
+              <span x-show="isLoading" class="flex items-center space-x-2">
+                <i class="fa-solid fa-circle-notch fa-spin text-sm"></i>
+                <span>Menyimpan Transaksi...</span>
+              </span>
+            </button>
+          </div>
+
+        </div>
+
+      </form>
+    </div>
+  </div>

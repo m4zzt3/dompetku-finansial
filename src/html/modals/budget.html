@@ -1,0 +1,106 @@
+  <!-- ================= MODAL ATUR ANGGARAN BULANAN ================= -->
+  <div x-show="showBudgetModal" 
+       x-transition:enter="transition ease-out duration-200"
+       x-transition:enter-start="opacity-0"
+       x-transition:enter-end="opacity-100"
+       x-transition:leave="transition ease-in duration-150"
+       x-transition:leave-start="opacity-100"
+       x-transition:leave-end="opacity-0"
+       class="fixed inset-0 z-50 flex items-center justify-center p-4 overflow-y-auto" 
+       style="display: none;">
+    <div class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm" @click="showBudgetModal = false"></div>
+    
+    <div class="relative w-full max-w-md rounded-3xl glass-card p-6 sm:p-7 shadow-2xl border border-slate-200/90 dark:border-slate-800/90 z-10 space-y-5">
+      <!-- Modal Header -->
+      <div class="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-slate-800/80">
+        <div class="flex items-center space-x-3">
+          <div class="w-10 h-10 rounded-2xl flex items-center justify-center text-white text-base shadow-sm shrink-0"
+               :style="`background-color: ${budgetForm.Warna || '#059669'}`">
+            <i class="fa-solid" :class="budgetForm.Ikon || 'fa-sliders'"></i>
+          </div>
+          <div>
+            <h3 class="font-extrabold text-base sm:text-lg text-slate-900 dark:text-white" x-text="'Atur Anggaran: ' + budgetForm.NamaKategori"></h3>
+            <p class="text-xs text-slate-400">Tentukan batas pengeluaran bulanan kategori ini</p>
+          </div>
+        </div>
+        <button @click="showBudgetModal = false" class="w-8 h-8 rounded-lg text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 flex items-center justify-center transition-colors">
+          <i class="fa-solid fa-xmark text-sm"></i>
+        </button>
+      </div>
+
+      <form @submit.prevent="saveBudgetSetting()" class="space-y-4">
+        
+        <!-- Info Kategori yang Sedang Diatur -->
+        <div class="flex items-center justify-between p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/70 dark:border-slate-800/70">
+          <div class="flex items-center space-x-3 min-w-0">
+            <div class="w-10 h-10 rounded-xl flex items-center justify-center text-white text-base shadow-xs shrink-0"
+                 :style="`background-color: ${budgetForm.Warna || '#059669'}`">
+              <i class="fa-solid" :class="budgetForm.Ikon || 'fa-tag'"></i>
+            </div>
+            <div class="min-w-0">
+              <span class="text-[10px] uppercase font-bold tracking-wider text-slate-400 block">Kategori</span>
+              <h4 class="font-bold text-sm text-slate-900 dark:text-white truncate" x-text="budgetForm.NamaKategori"></h4>
+            </div>
+          </div>
+          <div class="text-right shrink-0">
+            <span class="text-[10px] text-slate-400 block">Batas Saat Ini</span>
+            <span class="text-xs font-bold font-mono-num text-slate-700 dark:text-slate-300"
+                  x-text="budgetForm.BudgetBulanan > 0 ? formatRupiah(budgetForm.BudgetBulanan) : 'Tanpa Limit'"></span>
+          </div>
+        </div>
+
+        <!-- Info Realisasi Bulan Ini -->
+        <div class="bg-slate-50 dark:bg-slate-800/50 rounded-2xl p-3.5 border border-slate-200/60 dark:border-slate-800/60 flex items-center justify-between text-xs">
+          <span class="text-slate-500">Realisasi Pengeluaran (<span x-text="isAllPeriod ? 'Semua' : monthNamesShort[selectedMonth]"></span>):</span>
+          <span class="font-extrabold font-mono-num text-rose-600 dark:text-rose-400" x-text="formatRupiah(budgetForm.spent)"></span>
+        </div>
+
+        <!-- Input Batas Anggaran Bulanan -->
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1.5">Batas Anggaran Bulanan (Rp)</label>
+          <div class="relative">
+            <span class="absolute left-3.5 top-1/2 -translate-y-1/2 text-xs font-bold text-slate-400">Rp</span>
+            <input type="number" x-model.number="budgetForm.BudgetBulanan" min="0" placeholder="0 jika tanpa batas"
+                   class="w-full pl-10 pr-4 py-2.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-base font-bold font-mono-num focus:ring-2 focus:ring-emerald-500 focus:outline-none">
+          </div>
+          <div class="mt-1 flex items-center justify-between text-[11px] text-slate-400">
+            <span>Masukkan 0 untuk menonaktifkan limit</span>
+            <span class="font-mono-num font-semibold text-emerald-600 dark:text-emerald-400" x-text="budgetForm.BudgetBulanan > 0 ? formatRupiah(budgetForm.BudgetBulanan) : 'Tanpa Batas'"></span>
+          </div>
+        </div>
+
+        <!-- Shortcut Preset Nominal Cepat -->
+        <div>
+          <span class="block text-[11px] font-semibold text-slate-400 mb-1.5">Pilihan Cepat Nominal:</span>
+          <div class="grid grid-cols-3 gap-2">
+            <button type="button" @click="budgetForm.BudgetBulanan = 250000" class="py-1.5 px-2 rounded-xl text-xs font-bold bg-slate-100 dark:bg-slate-800 hover:bg-emerald-50 dark:hover:bg-emerald-950/60 hover:text-emerald-600 text-slate-700 dark:text-slate-300 border border-slate-200/50 dark:border-slate-800/50 transition-all">Rp 250 rb</button>
+            <button type="button" @click="budgetForm.BudgetBulanan = 500000" class="py-1.5 px-2 rounded-xl text-xs font-bold bg-slate-100 dark:bg-slate-800 hover:bg-emerald-50 dark:hover:bg-emerald-950/60 hover:text-emerald-600 text-slate-700 dark:text-slate-300 border border-slate-200/50 dark:border-slate-800/50 transition-all">Rp 500 rb</button>
+            <button type="button" @click="budgetForm.BudgetBulanan = 1000000" class="py-1.5 px-2 rounded-xl text-xs font-bold bg-slate-100 dark:bg-slate-800 hover:bg-emerald-50 dark:hover:bg-emerald-950/60 hover:text-emerald-600 text-slate-700 dark:text-slate-300 border border-slate-200/50 dark:border-slate-800/50 transition-all">Rp 1 jt</button>
+            <button type="button" @click="budgetForm.BudgetBulanan = 1500000" class="py-1.5 px-2 rounded-xl text-xs font-bold bg-slate-100 dark:bg-slate-800 hover:bg-emerald-50 dark:hover:bg-emerald-950/60 hover:text-emerald-600 text-slate-700 dark:text-slate-300 border border-slate-200/50 dark:border-slate-800/50 transition-all">Rp 1,5 jt</button>
+            <button type="button" @click="budgetForm.BudgetBulanan = 2000000" class="py-1.5 px-2 rounded-xl text-xs font-bold bg-slate-100 dark:bg-slate-800 hover:bg-emerald-50 dark:hover:bg-emerald-950/60 hover:text-emerald-600 text-slate-700 dark:text-slate-300 border border-slate-200/50 dark:border-slate-800/50 transition-all">Rp 2 jt</button>
+            <button type="button" @click="budgetForm.BudgetBulanan = 0" class="py-1.5 px-2 rounded-xl text-xs font-bold bg-rose-50 dark:bg-rose-950/40 text-rose-600 dark:text-rose-400 hover:bg-rose-100 transition-all">Tanpa Limit</button>
+          </div>
+        </div>
+
+        <!-- Action Buttons -->
+        <div class="flex items-center space-x-3 pt-3 border-t border-slate-100 dark:border-slate-800/80">
+          <button type="button" @click="showBudgetModal = false"
+                  class="flex-1 py-3 rounded-xl border border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-300 text-sm font-semibold hover:bg-slate-100 dark:hover:bg-slate-800 active:scale-95 transition-all cursor-pointer">
+            Batal
+          </button>
+          <button type="submit" :disabled="isLoading"
+                  class="group btn-save-animated flex-1 py-3 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-700 hover:to-teal-700 text-white text-sm font-bold shadow-md shadow-emerald-500/25 active:scale-95 transition-all flex items-center justify-center space-x-2 cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed">
+            <span x-show="!isLoading" class="flex items-center space-x-2">
+              <i class="fa-solid fa-floppy-disk btn-icon text-xs"></i>
+              <span>Simpan Anggaran</span>
+            </span>
+            <span x-show="isLoading" class="flex items-center space-x-2">
+              <i class="fa-solid fa-circle-notch fa-spin text-sm"></i>
+              <span>Menyimpan Anggaran...</span>
+            </span>
+          </button>
+        </div>
+
+      </form>
+    </div>
+  </div>

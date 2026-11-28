@@ -1,4 +1,4 @@
-const CACHE_NAME = 'dompetku-v3';
+const CACHE_NAME = 'dompetku-v4';
 const ASSETS = [
   '/',
   '/index.html',
@@ -54,7 +54,7 @@ self.addEventListener('fetch', (e) => {
           caches.open(CACHE_NAME).then((cache) => cache.put(e.request, resClone));
         }
         return networkResponse;
-      }).catch(() => caches.match(e.request))
+      }).catch(() => caches.match(e.request).then((res) => res || caches.match('/index.html')))
     );
     return;
   }

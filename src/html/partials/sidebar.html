@@ -1,0 +1,209 @@
+    <!-- 1. MOBILE BACKDROP OVERLAY -->
+    <div x-show="isSidebarOpen" 
+         x-transition:enter="transition-opacity ease-linear duration-200"
+         x-transition:enter-start="opacity-0"
+         x-transition:enter-end="opacity-100"
+         x-transition:leave="transition-opacity ease-linear duration-200"
+         x-transition:leave-start="opacity-100"
+         x-transition:leave-end="opacity-0"
+         class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-40 md:hidden"
+         @click="isSidebarOpen = false"
+         style="display: none;"></div>
+
+    <!-- 2. SIDEBAR (Desktop Fixed + Mobile Slide-Over) -->
+    <aside class="fixed inset-y-0 left-0 z-50 w-72 bg-white dark:bg-slate-900 border-r border-slate-200/80 dark:border-slate-800/80 flex flex-col justify-between transition-transform duration-300 ease-in-out md:translate-x-0"
+           :class="isSidebarOpen ? 'translate-x-0 shadow-2xl' : '-translate-x-full md:translate-x-0'">
+      
+      <!-- Top of Sidebar: Brand & Net Worth Widget -->
+      <div class="p-5 sm:p-6 space-y-5 overflow-y-auto flex-1 custom-scrollbar">
+        <!-- Logo & Close Button (Mobile) -->
+        <div class="flex items-center justify-between">
+          <div class="flex items-center space-x-3 cursor-pointer" @click="activeTab = 'dashboard'; isSidebarOpen = false">
+            <img src="/logo.png" alt="DompetKu Logo" class="w-10 h-10 rounded-2xl shadow-md object-cover shrink-0">
+            <div>
+              <span class="text-xl font-extrabold tracking-tight bg-gradient-to-r from-emerald-600 to-teal-500 bg-clip-text text-transparent">DompetKu</span>
+              <p class="text-[11px] text-slate-400 font-medium leading-none mt-0.5">Keuangan Pribadi</p>
+            </div>
+          </div>
+          
+          <button @click="isSidebarOpen = false" class="md:hidden text-slate-400 hover:text-slate-600 dark:hover:text-slate-200">
+            <i class="fa-solid fa-xmark text-lg"></i>
+          </button>
+        </div>
+
+        <!-- Multi-Dompet Card & Switcher in Sidebar -->
+        <div class="rounded-2xl p-4 bg-gradient-to-br from-emerald-600/10 via-teal-500/10 to-slate-100 dark:to-slate-800/50 border border-emerald-500/20 relative group">
+          <div class="flex items-center justify-between mb-2">
+            <div class="flex items-center space-x-2 min-w-0">
+              <span class="w-6 h-6 rounded-lg flex items-center justify-center text-white text-[11px] shrink-0 shadow-xs"
+                    :style="'background-color: ' + (activeWallet.Warna || '#059669')">
+                <i class="fa-solid" :class="activeWallet.Ikon || 'fa-wallet'"></i>
+              </span>
+              <span class="text-xs font-bold text-slate-800 dark:text-slate-100 truncate" x-text="activeWallet.NamaDompet"></span>
+            </div>
+            <template x-if="canManageWallets">
+              <button @click="activeTab = 'wallets'; isSidebarOpen = false"
+                      title="Kelola Dompet"
+                      class="text-[11px] font-bold text-emerald-600 dark:text-emerald-400 hover:underline flex items-center space-x-1 shrink-0 cursor-pointer">
+                <span>Kelola</span>
+                <i class="fa-solid fa-chevron-right text-[9px]"></i>
+              </button>
+            </template>
+          </div>
+          <span class="text-[10px] font-bold text-slate-400 dark:text-slate-400 uppercase tracking-wider block">Saldo Dompet Ini</span>
+          <div class="text-xl font-extrabold font-mono-num text-slate-900 dark:text-white mt-0.5" x-text="formatRupiah(totalNetWorth)"></div>
+          <div class="flex items-center justify-between mt-2 pt-2 border-t border-emerald-500/10 text-[11px]">
+            <span class="text-slate-500 dark:text-slate-400 font-medium" x-text="accounts.length + ' Akun Keuangan'"></span>
+            <template x-if="canCreateWallet">
+              <button @click="openAddWalletModal(); isSidebarOpen = false" class="text-emerald-600 dark:text-emerald-400 font-bold hover:underline cursor-pointer">
+                <i class="fa-solid fa-plus text-[9px] mr-0.5"></i> Dompet Baru
+              </button>
+            </template>
+          </div>
+        </div>
+
+        <!-- Tombol CTA Utama: Catat Transaksi (Di Atas Dashboard) -->
+        <button @click="openAddTxnModal(); isSidebarOpen = false" id="sidebar-btn-add-txn"
+                class="w-full py-3 px-4 rounded-2xl bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-700 hover:to-teal-700 text-white font-bold text-sm shadow-md shadow-emerald-500/20 flex items-center justify-center space-x-2 active:scale-98 transition-all cursor-pointer">
+          <i class="fa-solid fa-plus text-xs"></i>
+          <span>Catat Transaksi</span>
+        </button>
+
+        <!-- Sidebar Navigation Links -->
+        <nav class="space-y-1.5">
+          <button @click="activeTab = 'dashboard'; isSidebarOpen = false" id="sidebar-btn-dashboard"
+                  class="w-full flex items-center justify-between px-4 py-3 rounded-2xl text-sm font-bold transition-all"
+                  :class="activeTab === 'dashboard' ? 'bg-emerald-600 text-white shadow-md shadow-emerald-600/20' : 'text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800/60'">
+            <div class="flex items-center space-x-3">
+              <i class="fa-solid fa-gauge text-base w-5 text-center"></i>
+              <span>Dashboard</span>
+            </div>
+            <i class="fa-solid fa-chevron-right text-xs opacity-60"></i>
+          </button>
+
+          <button @click="activeTab = 'accounts'; isSidebarOpen = false" id="sidebar-btn-accounts"
+                  class="w-full flex items-center justify-between px-4 py-3 rounded-2xl text-sm font-bold transition-all"
+                  :class="activeTab === 'accounts' ? 'bg-emerald-600 text-white shadow-md shadow-emerald-600/20' : 'text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800/60'">
+            <div class="flex items-center space-x-3">
+              <i class="fa-solid fa-coins text-base w-5 text-center"></i>
+              <span>Akun & Dompet</span>
+            </div>
+            <span class="text-xs px-2 py-0.5 rounded-full" 
+                  :class="activeTab === 'accounts' ? 'bg-white/20 text-white' : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300'"
+                  x-text="accounts.length"></span>
+          </button>
+
+          <!-- Pindah Dana Button in Sidebar (Prominent) -->
+          <button @click="openTransferModal(); isSidebarOpen = false" id="sidebar-btn-transfer"
+                  class="w-full flex items-center justify-between px-4 py-3 rounded-2xl text-sm font-bold text-blue-600 dark:text-blue-400 bg-blue-50/70 dark:bg-blue-950/40 hover:bg-blue-100 dark:hover:bg-blue-900/60 border border-blue-200/50 dark:border-blue-900/40 transition-all">
+            <div class="flex items-center space-x-3">
+              <i class="fa-solid fa-right-left text-base w-5 text-center"></i>
+              <span>Pindah Dana</span>
+            </div>
+            <span class="text-[10px] font-extrabold uppercase px-1.5 py-0.5 rounded bg-blue-200/60 dark:bg-blue-800/60 text-blue-700 dark:text-blue-200">Transfer</span>
+          </button>
+
+          <button @click="activeTab = 'transactions'; isSidebarOpen = false" id="sidebar-btn-transactions"
+                  class="w-full flex items-center justify-between px-4 py-3 rounded-2xl text-sm font-bold transition-all"
+                  :class="activeTab === 'transactions' ? 'bg-emerald-600 text-white shadow-md shadow-emerald-600/20' : 'text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800/60'">
+            <div class="flex items-center space-x-3">
+              <i class="fa-solid fa-clock-rotate-left text-base w-5 text-center"></i>
+              <span>Riwayat Mutasi</span>
+            </div>
+            <span class="text-xs px-2 py-0.5 rounded-full"
+                  :class="activeTab === 'transactions' ? 'bg-white/20 text-white' : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300'"
+                  x-text="unifiedHistory.length"></span>
+          </button>
+
+          <button @click="activeTab = 'analytics'; isSidebarOpen = false" id="sidebar-btn-analytics"
+                  class="w-full flex items-center justify-between px-4 py-3 rounded-2xl text-sm font-bold transition-all cursor-pointer"
+                  :class="activeTab === 'analytics' ? 'bg-emerald-600 text-white shadow-md shadow-emerald-600/20' : 'text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800/60'">
+            <div class="flex items-center space-x-3">
+              <i class="fa-solid fa-chart-pie text-base w-5 text-center"></i>
+              <span>Anggaran & Analisis</span>
+            </div>
+            <i class="fa-solid fa-chevron-right text-xs opacity-60"></i>
+          </button>
+
+          <!-- Menu Laporan Keuangan (Operasional & Seluruh Keuangan) -->
+          <button @click="openReportsTab()" id="sidebar-btn-reports"
+                  class="w-full flex items-center justify-between px-4 py-3 rounded-2xl text-sm font-bold transition-all cursor-pointer"
+                  :class="activeTab === 'reports' ? 'bg-emerald-600 text-white shadow-md shadow-emerald-600/20' : 'text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800/60'">
+            <div class="flex items-center space-x-3">
+              <i class="fa-solid fa-file-invoice-dollar text-base w-5 text-center"></i>
+              <span>Laporan Keuangan</span>
+            </div>
+            <i class="fa-solid fa-chevron-right text-xs opacity-60"></i>
+          </button>
+
+          <!-- Menu Master Kategori -->
+          <button @click="activeTab = 'categories'; isSidebarOpen = false" id="sidebar-btn-categories"
+                  class="w-full flex items-center justify-between px-4 py-3 rounded-2xl text-sm font-bold transition-all"
+                  :class="activeTab === 'categories' ? 'bg-emerald-600 text-white shadow-md shadow-emerald-600/20' : 'text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800/60'">
+            <div class="flex items-center space-x-3">
+              <i class="fa-solid fa-tags text-base w-5 text-center"></i>
+              <span>Master Kategori</span>
+            </div>
+            <span class="text-xs px-2 py-0.5 rounded-full"
+                  :class="activeTab === 'categories' ? 'bg-white/20 text-white' : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300'"
+                  x-text="categories.length"></span>
+          </button>
+
+          <!-- Menu Kelola Multi-Dompet -->
+          <template x-if="canManageWallets">
+            <button @click="activeTab = 'wallets'; isSidebarOpen = false" id="sidebar-btn-wallets"
+                    class="w-full flex items-center justify-between px-4 py-3 rounded-2xl text-sm font-bold transition-all"
+                    :class="activeTab === 'wallets' ? 'bg-emerald-600 text-white shadow-md shadow-emerald-600/20' : 'text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800/60'">
+              <div class="flex items-center space-x-3">
+                <i class="fa-solid fa-wallet text-base w-5 text-center"></i>
+                <span>Kelola Dompet</span>
+              </div>
+              <span class="text-xs px-2 py-0.5 rounded-full"
+                    :class="activeTab === 'wallets' ? 'bg-white/20 text-white' : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300'"
+                    x-text="displayedWallets.length"></span>
+            </button>
+          </template>
+
+          <!-- Menu Manajemen Pengguna (Superadmin Only) -->
+          <template x-if="isSuperAdmin">
+            <button @click="activeTab = 'users'; isSidebarOpen = false" id="sidebar-btn-users"
+                    class="w-full flex items-center justify-between px-4 py-3 rounded-2xl text-sm font-bold transition-all cursor-pointer"
+                    :class="activeTab === 'users' ? 'bg-gradient-to-r from-purple-600 to-indigo-600 text-white shadow-md shadow-purple-600/20' : 'text-purple-600 dark:text-purple-400 hover:bg-purple-50 dark:hover:bg-purple-950/40'">
+              <div class="flex items-center space-x-3 min-w-0">
+                <i class="fa-solid fa-users-gear text-base w-5 text-center shrink-0"></i>
+                <span class="whitespace-nowrap">Manajemen User</span>
+              </div>
+              <span class="text-[10px] font-extrabold uppercase px-1.5 py-0.5 rounded bg-purple-100 dark:bg-purple-900/60 text-purple-700 dark:text-purple-300 shrink-0 whitespace-nowrap">Super</span>
+            </button>
+          </template>
+
+          <!-- Menu Cadangan & Arsip Tahunan (Superadmin Only) -->
+          <template x-if="isSuperAdmin">
+            <button @click="activeTab = 'backup'; isSidebarOpen = false" id="sidebar-btn-backup"
+                    class="w-full flex items-center justify-between px-4 py-3 rounded-2xl text-sm font-bold transition-all cursor-pointer"
+                    :class="activeTab === 'backup' ? 'bg-gradient-to-r from-teal-600 to-emerald-600 text-white shadow-md shadow-teal-600/20' : 'text-teal-600 dark:text-teal-400 hover:bg-teal-50 dark:hover:bg-teal-950/40'">
+              <div class="flex items-center space-x-3 min-w-0">
+                <i class="fa-solid fa-box-archive text-base w-5 text-center shrink-0"></i>
+                <span class="whitespace-nowrap">Cadangan & Arsip</span>
+              </div>
+              <span class="text-[10px] font-extrabold uppercase px-1.5 py-0.5 rounded bg-teal-100 dark:bg-teal-900/60 text-teal-700 dark:text-teal-300 shrink-0 whitespace-nowrap">Super</span>
+            </button>
+          </template>
+        </nav>
+      </div>
+
+      <!-- Bottom of Sidebar -->
+      <div class="p-3.5 border-t border-slate-200/80 dark:border-slate-800/80 flex flex-col items-center justify-center space-y-1.5">
+        <!-- System Status Sync -->
+        <div class="flex items-center space-x-2 text-xs">
+          <span class="w-2 h-2 rounded-full" :class="backendStatus === 'connected' ? 'bg-emerald-500 animate-pulse' : 'bg-amber-500'"></span>
+          <span class="font-medium text-slate-400 dark:text-slate-500 text-[11px]" x-text="backendStatus === 'connected' ? 'Cloud Terhubung' : 'Mode Offline'"></span>
+        </div>
+        <!-- Credit Badge -->
+        <div class="text-[10px] text-slate-400/80 dark:text-slate-500/80 flex items-center space-x-1 select-none">
+          <span>Dibuat oleh</span>
+          <span class="font-semibold text-slate-600 dark:text-slate-400">Mazte Projek</span>
+        </div>
+      </div>
+
+    </aside>

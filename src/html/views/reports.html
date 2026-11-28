@@ -1,0 +1,899 @@
+    <!-- ================= LAPORAN KEUANGAN (OPERASIONAL & KOMPREHENSIF) TAB ================= -->
+    <div x-show="activeTab === 'reports'" x-transition class="space-y-6">
+
+      <!-- Screen Header (Tampil di Layar) -->
+      <div class="no-print flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 sm:gap-4 min-w-0">
+        <div class="min-w-0 flex-1">
+          <div class="flex flex-wrap items-center gap-2">
+            <h2 class="text-xl sm:text-2xl font-extrabold text-slate-900 dark:text-white truncate">Laporan Keuangan & Analisis</h2>
+            <span class="px-2.5 py-0.5 rounded-full bg-emerald-100 dark:bg-emerald-950 text-emerald-700 dark:text-emerald-300 text-[10px] font-extrabold uppercase shrink-0"
+                  x-text="reportType === 'operasional' ? 'Operasional' : 'Komprehensif'"></span>
+          </div>
+          <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-0.5 truncate">
+            Laporan terisolasi untuk <b class="text-emerald-600 dark:text-emerald-400" x-text="reportWalletName"></b> periode <b class="text-slate-700 dark:text-slate-200" x-text="reportPeriodLabel"></b>
+          </p>
+        </div>
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 w-full sm:w-auto sm:flex sm:items-center min-w-0">
+          <!-- 1. Catat Laba Bulanan -->
+          <button @click="openMonthlyProfitModal(reportSelectedMonth, reportSelectedYear)" id="btn-record-monthly-profit"
+                  class="w-full sm:w-auto justify-center px-3 py-2.5 rounded-xl bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-600 hover:to-amber-700 text-white text-xs font-bold flex items-center space-x-1.5 shadow-md shadow-amber-500/20 active:scale-98 transition-all cursor-pointer min-w-0">
+            <i class="fa-solid fa-coins shrink-0"></i>
+            <span class="truncate">Catat Laba</span>
+          </button>
+
+          <!-- 2. Cetak Dokumen Langsung -->
+          <button @click="printReportDirect()" id="btn-report-direct-print"
+                  class="w-full sm:w-auto justify-center px-3 py-2.5 rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 text-xs font-bold flex items-center space-x-1.5 shadow-2xs transition-all cursor-pointer active:scale-98 min-w-0">
+            <i class="fa-solid fa-print text-emerald-600 shrink-0"></i>
+            <span class="truncate">Cetak</span>
+          </button>
+
+          <!-- 3. Simpan PDF Langsung -->
+          <button @click="saveReportPDF()" id="btn-report-save-pdf"
+                  :disabled="isGeneratingPdf"
+                  class="group btn-save-animated w-full sm:w-auto justify-center px-3.5 py-2.5 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-700 hover:to-teal-700 text-white text-xs font-bold flex items-center space-x-2 shadow-md shadow-emerald-500/25 active:scale-95 transition-all cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed min-w-0">
+            <i class="fa-solid btn-icon text-xs shrink-0" :class="isGeneratingPdf ? 'fa-circle-notch fa-spin' : 'fa-file-pdf'"></i>
+            <span class="truncate" x-text="isGeneratingPdf ? 'Membuat...' : 'Simpan PDF'"></span>
+          </button>
+
+          <!-- 4. Ekspor CSV -->
+          <button @click="exportReportCSV()" id="btn-report-export-csv"
+                  class="w-full sm:w-auto justify-center px-3 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 text-xs font-bold flex items-center space-x-1.5 shadow-2xs active:scale-98 transition-all cursor-pointer min-w-0">
+            <i class="fa-solid fa-file-excel text-emerald-600 shrink-0"></i>
+            <span class="truncate">CSV</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Control Bar: Pilih Jenis Laporan, Dompet, dan Periode (Bulanan vs Tahunan) -->
+      <div class="no-print glass-card rounded-2xl p-3.5 sm:p-5 border border-slate-200/80 dark:border-slate-800/80 space-y-3 sm:space-y-4 min-w-0 overflow-hidden">
+        
+        <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3 sm:gap-4 min-w-0">
+          
+          <!-- 1. Switch Jenis Laporan (Segmented Tabs 50/50 di Layar Mobile) -->
+          <div class="w-full sm:w-auto grid grid-cols-2 p-1 rounded-xl bg-slate-100 dark:bg-slate-800/80 shrink-0">
+            <button @click="reportType = 'operasional'"
+                    class="px-2.5 sm:px-3.5 py-2 rounded-lg text-xs font-bold transition-all flex items-center justify-center space-x-1.5 sm:space-x-2 cursor-pointer"
+                    :class="reportType === 'operasional' ? 'bg-white dark:bg-slate-900 text-emerald-600 dark:text-emerald-400 shadow-sm' : 'text-slate-600 dark:text-slate-400 hover:text-slate-900'">
+              <i class="fa-solid fa-briefcase text-xs shrink-0"></i>
+              <span class="truncate"><span class="hidden sm:inline">Laporan </span>Operasional</span>
+            </button>
+            <button @click="reportType = 'komprehensif'"
+                    class="px-2.5 sm:px-3.5 py-2 rounded-lg text-xs font-bold transition-all flex items-center justify-center space-x-1.5 sm:space-x-2 cursor-pointer"
+                    :class="reportType === 'komprehensif' ? 'bg-white dark:bg-slate-900 text-emerald-600 dark:text-emerald-400 shadow-sm' : 'text-slate-600 dark:text-slate-400 hover:text-slate-900'">
+              <i class="fa-solid fa-chart-line text-xs shrink-0"></i>
+              <span class="truncate"><span class="hidden sm:inline">Seluruh </span>Komprehensif</span>
+            </button>
+          </div>
+
+          <!-- 2. Filter Dompet: Hanya Dompet Milik User -->
+          <div class="flex items-center space-x-2 w-full sm:w-auto min-w-0">
+            <span class="text-xs font-bold text-slate-500 shrink-0">Dompet:</span>
+            
+            <!-- Jika User Hanya Punya 1 Dompet Ditugaskan (Bukan Superadmin) -->
+            <template x-if="!isSuperAdmin && userAccessibleWallets.length <= 1">
+              <div class="flex-1 min-w-0 sm:flex-initial flex items-center space-x-2 px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 text-xs font-bold text-slate-800 dark:text-slate-200 shadow-2xs">
+                <i class="fa-solid fa-wallet text-emerald-600 dark:text-emerald-400 text-xs shrink-0"></i>
+                <span class="truncate" x-text="activeWallet?.NamaDompet || 'Dompet Anda'"></span>
+                <span class="text-[10px] text-emerald-600 dark:text-emerald-400 font-bold bg-emerald-100 dark:bg-emerald-950/80 border border-emerald-200 dark:border-emerald-800/60 px-1.5 py-0.5 rounded-md ml-auto sm:ml-1.5 shrink-0">Milik Anda</span>
+              </div>
+            </template>
+
+            <!-- Jika Superadmin atau User Memiliki Lebih Dari 1 Dompet Ditugaskan -->
+            <template x-if="isSuperAdmin || userAccessibleWallets.length > 1">
+              <select x-model="reportWalletId" 
+                      class="flex-1 min-w-0 w-full sm:w-auto px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs font-bold focus:outline-none focus:ring-2 focus:ring-emerald-500 cursor-pointer truncate">
+                <option value="CURRENT" x-text="'👛 Dompet Aktif (' + (activeWallet?.NamaDompet || 'Aktif') + ')'"></option>
+                <template x-for="w in reportAccessibleWallets" :key="w.WalletID">
+                  <option :value="w.WalletID" x-text="w.NamaDompet"></option>
+                </template>
+                <template x-if="isSuperAdmin">
+                  <option value="ALL">🌐 Konsolidasi Seluruh Dompet (*)</option>
+                </template>
+              </select>
+            </template>
+          </div>
+
+        </div>
+
+        <!-- 3. Filter Periode: Bulanan vs Tahunan vs Semua -->
+        <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3 border-t border-slate-100 dark:border-slate-800/80 pt-3 min-w-0">
+          
+          <div class="grid grid-cols-3 gap-1.5 w-full sm:w-auto sm:flex sm:items-center min-w-0">
+            <button @click="reportPeriodType = 'month'"
+                    class="px-2.5 sm:px-3 py-1.5 rounded-lg text-xs font-bold transition-all flex items-center justify-center space-x-1 cursor-pointer truncate"
+                    :class="reportPeriodType === 'month' ? 'bg-emerald-600 text-white shadow-xs' : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400 hover:bg-slate-200'">
+              <i class="fa-solid fa-calendar-day text-[10px] shrink-0"></i>
+              <span class="truncate">Bulanan</span>
+            </button>
+
+            <button @click="reportPeriodType = 'year'"
+                    class="px-2.5 sm:px-3 py-1.5 rounded-lg text-xs font-bold transition-all flex items-center justify-center space-x-1 cursor-pointer truncate"
+                    :class="reportPeriodType === 'year' ? 'bg-emerald-600 text-white shadow-xs' : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400 hover:bg-slate-200'">
+              <i class="fa-solid fa-calendar text-[10px] shrink-0"></i>
+              <span class="truncate">Tahunan</span>
+            </button>
+
+            <button @click="reportPeriodType = 'all'"
+                    class="px-2.5 sm:px-3 py-1.5 rounded-lg text-xs font-bold transition-all flex items-center justify-center space-x-1 cursor-pointer truncate"
+                    :class="reportPeriodType === 'all' ? 'bg-slate-900 text-white dark:bg-white dark:text-slate-900' : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400 hover:bg-slate-200'">
+              <span class="truncate">Semua</span>
+            </button>
+          </div>
+
+          <!-- Pilihan Bulan & Tahun Sesuai reportPeriodType + Tombol Konfigurasi -->
+          <div class="flex flex-col sm:flex-row sm:flex-wrap sm:items-center gap-2 w-full lg:w-auto min-w-0">
+            
+            <!-- Baris Dropdown Bulan & Tahun -->
+            <div class="grid grid-cols-2 gap-2 w-full sm:w-auto min-w-0" x-show="reportPeriodType === 'month' || reportPeriodType === 'year'">
+              <!-- Dropdown Bulan (jika Bulanan) -->
+              <div x-show="reportPeriodType === 'month'" class="min-w-0">
+                <select x-model.number="reportSelectedMonth" 
+                        class="w-full sm:w-auto px-2.5 sm:px-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs font-semibold focus:outline-none cursor-pointer truncate">
+                  <option :value="0">Januari</option>
+                  <option :value="1">Februari</option>
+                  <option :value="2">Maret</option>
+                  <option :value="3">April</option>
+                  <option :value="4">Mei</option>
+                  <option :value="5">Juni</option>
+                  <option :value="6">Juli</option>
+                  <option :value="7">Agustus</option>
+                  <option :value="8">September</option>
+                  <option :value="9">Oktober</option>
+                  <option :value="10">November</option>
+                  <option :value="11">Desember</option>
+                </select>
+              </div>
+
+              <!-- Dropdown Tahun (Bulanan & Tahunan) -->
+              <div x-show="reportPeriodType === 'month' || reportPeriodType === 'year'" class="min-w-0"
+                   :class="reportPeriodType === 'year' ? 'col-span-2 sm:col-span-1' : ''">
+                <select x-model.number="reportSelectedYear" 
+                        class="w-full sm:w-auto px-2.5 sm:px-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs font-semibold focus:outline-none cursor-pointer truncate">
+                  <template x-for="y in availableYearsInActiveData" :key="y">
+                    <option :value="y" x-text="y"></option>
+                  </template>
+                </select>
+              </div>
+            </div>
+
+            <!-- Baris Tombol Aksi / Filter (Grid 2-kolom rapi di mobile, flex di desktop) -->
+            <div class="grid grid-cols-2 sm:flex sm:items-center gap-2 w-full sm:w-auto min-w-0">
+              <!-- Tombol Sinkron / Indikator Periode Aktif -->
+              <button type="button" @click="syncReportFiltersWithActive()" 
+                      title="Sinkronkan dengan bulan & tahun filter aktif aplikasi saat ini"
+                      class="w-full sm:w-auto px-2.5 py-1.5 rounded-xl border text-xs font-bold flex items-center justify-center space-x-1.5 cursor-pointer transition-all shadow-2xs min-w-0"
+                      :class="(reportSelectedMonth === selectedMonth && reportSelectedYear === selectedYear) ? 'border-emerald-300 dark:border-emerald-700/80 bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300' : 'border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-400 hover:text-emerald-600 hover:border-emerald-300'">
+                <i class="fa-solid fa-arrows-rotate text-[11px] shrink-0" :class="(reportSelectedMonth === selectedMonth && reportSelectedYear === selectedYear) ? 'text-emerald-600 dark:text-emerald-400' : 'text-slate-400'"></i>
+                <span class="text-[11px] truncate" x-text="(reportSelectedMonth === selectedMonth && reportSelectedYear === selectedYear) ? 'Filter Aktif' : 'Ikuti Aktif'"></span>
+              </button>
+
+              <!-- Tombol Pengaturan Kategori Laporan (khusus Laporan Operasional) -->
+              <button x-show="reportType === 'operasional'" @click="showReportCategoryModal = true" id="btn-report-category-settings"
+                      class="w-full sm:w-auto justify-center px-2.5 sm:px-3 py-1.5 rounded-xl border border-emerald-300/80 dark:border-emerald-700/80 bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 text-xs font-bold hover:bg-emerald-100 dark:hover:bg-emerald-900/50 transition-all flex items-center space-x-1.5 cursor-pointer shadow-2xs min-w-0">
+                <i class="fa-solid fa-sliders text-emerald-600 dark:text-emerald-400 text-xs shrink-0"></i>
+                <span class="truncate">Kategori: <b x-text="effectiveReportOperationalCategoryIds.length"></b></span>
+              </button>
+
+              <!-- Tombol Pengaturan Bagi Hasil (khusus Laporan Operasional) - col-span-2 di mobile agar tidak terpotong! -->
+              <button x-show="reportType === 'operasional'" @click="openProfitSharingModal()" id="btn-top-profit-sharing-settings"
+                      class="col-span-2 sm:col-span-1 w-full sm:w-auto justify-center px-3 py-1.5 rounded-xl border border-teal-300/80 dark:border-teal-700/80 bg-teal-50 dark:bg-teal-950/40 text-teal-700 dark:text-teal-300 text-xs font-bold hover:bg-teal-100 dark:hover:bg-teal-900/50 transition-all flex items-center space-x-1.5 cursor-pointer shadow-2xs min-w-0">
+                <i class="fa-solid fa-users text-teal-600 dark:text-teal-400 text-xs shrink-0"></i>
+                <span class="truncate">Bagi Hasil: <b x-text="isReportProfitSharingFromHistory ? 'Auto' : (profitSharingConfig?.shares?.map(s => s.percent + '%').join('/') || '60/40%')"></b></span>
+              </button>
+            </div>
+
+          </div>
+
+        </div>
+
+      </div>
+
+      <!-- ================= STATS RINGKASAN EKSEKUTIF ================= -->
+      <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 min-w-0">
+        
+        <!-- Pemasukan / Laba Diinput -->
+        <div class="rounded-2xl sm:rounded-3xl p-3.5 sm:p-5 glass-card border border-emerald-500/20 bg-emerald-50/10 dark:bg-emerald-950/10 shadow-xs space-y-1 min-w-0 overflow-hidden">
+          <div class="flex items-center justify-between gap-1.5 min-w-0">
+            <span class="text-[11px] sm:text-xs font-bold text-slate-500 dark:text-slate-400 truncate min-w-0 flex-1"
+                  x-text="reportType === 'operasional' && hasReportMonthlyProfit ? 'Laba Masuk (Diinput)' : 'Total Pemasukan'"></span>
+            <span class="w-6 h-6 sm:w-7 sm:h-7 rounded-lg bg-emerald-100 dark:bg-emerald-950 text-emerald-600 flex items-center justify-center text-[10px] sm:text-xs shrink-0">
+              <i class="fa-solid" :class="reportType === 'operasional' && hasReportMonthlyProfit ? 'fa-coins' : 'fa-arrow-down'"></i>
+            </span>
+          </div>
+          <div class="text-base sm:text-xl lg:text-2xl font-extrabold font-mono-num text-emerald-600 dark:text-emerald-400 truncate" 
+               x-text="formatRupiah(reportType === 'operasional' && hasReportMonthlyProfit ? reportTotalMonthlyProfitInput : reportTotalIncome)"></div>
+          <p class="text-[10px] sm:text-[11px] text-slate-400 truncate" 
+             x-text="reportType === 'operasional' && hasReportMonthlyProfit ? ('Catatan Laba ' + reportPeriodLabel) : (reportFilteredTransactions.filter(t => t.TipeTransaksi === 'PEMASUKAN').length + ' transaksi masuk')"></p>
+        </div>
+
+        <!-- Pengeluaran / Beban Kategori Terpilih -->
+        <div class="rounded-2xl sm:rounded-3xl p-3.5 sm:p-5 glass-card border border-rose-500/20 bg-rose-50/10 dark:bg-rose-950/10 shadow-xs space-y-1 min-w-0 overflow-hidden">
+          <div class="flex items-center justify-between gap-1.5 min-w-0">
+            <span class="text-[11px] sm:text-xs font-bold text-slate-500 dark:text-slate-400 truncate min-w-0 flex-1"
+                  x-text="reportType === 'operasional' ? 'Beban Kategori Terpilih' : 'Total Pengeluaran'"></span>
+            <span class="w-6 h-6 sm:w-7 sm:h-7 rounded-lg bg-rose-100 dark:bg-rose-950 text-rose-600 flex items-center justify-center text-[10px] sm:text-xs shrink-0">
+              <i class="fa-solid fa-arrow-up"></i>
+            </span>
+          </div>
+          <div class="text-base sm:text-xl lg:text-2xl font-extrabold font-mono-num text-rose-600 dark:text-rose-400 truncate" 
+               x-text="formatRupiah(reportType === 'operasional' ? reportOperationalTotalExpense : reportTotalExpense)"></div>
+          <p class="text-[10px] sm:text-[11px] text-slate-400 truncate" 
+             x-text="reportType === 'operasional' ? (effectiveReportOperationalCategoryIds.length + ' kategori terpilih memotong') : (reportFilteredTransactions.filter(t => t.TipeTransaksi === 'PENGELUARAN').length + ' transaksi keluar')"></p>
+        </div>
+
+        <!-- Surplus / Defisit Bersih (Laba Bersih Operasional) -->
+        <div class="rounded-2xl sm:rounded-3xl p-3.5 sm:p-5 glass-card border shadow-xs space-y-1 min-w-0 overflow-hidden"
+             :class="(reportType === 'operasional' ? reportOperationalNetProfit : reportNetSurplus) >= 0 ? 'border-emerald-500/30 bg-emerald-50/20 dark:bg-emerald-950/20' : 'border-rose-500/30 bg-rose-50/20 dark:bg-rose-950/20'">
+          <div class="flex items-center justify-between gap-1.5 min-w-0">
+            <span class="text-[11px] sm:text-xs font-bold truncate min-w-0 flex-1"
+                  :class="(reportType === 'operasional' ? reportOperationalNetProfit : reportNetSurplus) >= 0 ? 'text-emerald-700 dark:text-emerald-300' : 'text-rose-700 dark:text-rose-300'"
+                  x-text="reportType === 'operasional' ? (reportOperationalNetProfit >= 0 ? 'Laba Bersih Ops' : 'Defisit Ops') : (reportNetSurplus >= 0 ? 'Surplus (Laba)' : 'Defisit (Rugi)')"></span>
+            <span class="text-[9px] sm:text-[10px] font-extrabold px-1.5 py-0.5 rounded shrink-0"
+                  :class="(reportType === 'operasional' ? reportOperationalNetProfit : reportNetSurplus) >= 0 ? 'bg-emerald-200 dark:bg-emerald-900 text-emerald-800 dark:text-emerald-200' : 'bg-rose-200 dark:bg-rose-900 text-rose-800 dark:text-rose-200'"
+                  x-text="(reportType === 'operasional' ? reportOperationalMargin : reportOperatingMargin) + '%'"></span>
+          </div>
+          <div class="text-base sm:text-xl lg:text-2xl font-extrabold font-mono-num truncate"
+               :class="(reportType === 'operasional' ? reportOperationalNetProfit : reportNetSurplus) >= 0 ? 'text-emerald-700 dark:text-emerald-300' : 'text-rose-600 dark:text-rose-400'"
+               x-text="formatRupiah(reportType === 'operasional' ? reportOperationalNetProfit : reportNetSurplus)"></div>
+          <p class="text-[10px] sm:text-[11px] text-slate-400 truncate" 
+             x-text="reportType === 'operasional' ? 'Laba Masuk - Kategori Terpilih' : ('Arus Kas: ' + (reportPeriodType === 'month' ? monthNamesShort[reportSelectedMonth] : (reportPeriodType === 'year' ? reportSelectedYear : 'Semua')))">></p>
+        </div>
+
+        <!-- Posisi Kas & Likuiditas -->
+        <div class="rounded-2xl sm:rounded-3xl p-3.5 sm:p-5 glass-card border border-blue-500/20 bg-blue-50/10 dark:bg-blue-950/10 shadow-xs space-y-1 min-w-0 overflow-hidden">
+          <div class="flex items-center justify-between gap-1.5 min-w-0">
+            <span class="text-[11px] sm:text-xs font-bold text-slate-500 dark:text-slate-400 truncate min-w-0 flex-1">Posisi Kas</span>
+            <span class="w-6 h-6 sm:w-7 sm:h-7 rounded-lg bg-blue-100 dark:bg-blue-950 text-blue-600 flex items-center justify-center text-[10px] sm:text-xs shrink-0">
+              <i class="fa-solid fa-wallet"></i>
+            </span>
+          </div>
+          <div class="text-base sm:text-xl lg:text-2xl font-extrabold font-mono-num text-blue-600 dark:text-blue-400 truncate" 
+               x-text="formatRupiah(reportTotalBalance)"></div>
+          <p class="text-[10px] sm:text-[11px] text-slate-400 truncate" x-text="reportAccounts.length + ' rekening aktif'"></p>
+        </div>
+
+      </div>
+
+      <!-- ================= TAMPILAN 1: LAPORAN OPERASIONAL ================= -->
+      <template x-if="reportType === 'operasional'">
+        <div class="space-y-4 sm:space-y-6">
+
+          <!-- ================= KARTU KALKULASI LABA BERSIH OPERASIONAL ================= -->
+          <div class="glass-card rounded-2xl sm:rounded-3xl p-4 sm:p-6 border border-emerald-500/30 bg-gradient-to-br from-white via-emerald-50/20 to-teal-50/10 dark:from-slate-900 dark:via-emerald-950/20 dark:to-slate-900 shadow-sm space-y-4">
+            
+            <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+              <div class="flex items-center space-x-3">
+                <div class="w-10 h-10 rounded-2xl bg-gradient-to-tr from-amber-500 to-amber-400 text-white flex items-center justify-center text-lg shadow-md shadow-amber-500/25 shrink-0">
+                  <i class="fa-solid fa-coins"></i>
+                </div>
+                <div>
+                  <div class="flex items-center space-x-2">
+                    <h3 class="text-sm sm:text-base font-extrabold text-slate-900 dark:text-white">Kalkulasi Laba Bersih Operasional</h3>
+                    <template x-if="hasReportMonthlyProfit">
+                      <span class="px-2 py-0.5 rounded-full bg-emerald-100 dark:bg-emerald-950/80 text-emerald-700 dark:text-emerald-300 text-[10px] font-extrabold flex items-center space-x-1">
+                        <i class="fa-solid fa-circle-check text-[9px]"></i>
+                        <span>Laba Diinput</span>
+                      </span>
+                    </template>
+                    <template x-if="!hasReportMonthlyProfit">
+                      <span class="px-2 py-0.5 rounded-full bg-amber-100 dark:bg-amber-950/80 text-amber-700 dark:text-amber-300 text-[10px] font-extrabold flex items-center space-x-1">
+                        <i class="fa-solid fa-triangle-exclamation text-[9px]"></i>
+                        <span>Otomatis (Tx Masuk)</span>
+                      </span>
+                    </template>
+                  </div>
+                  <p class="text-[11px] sm:text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+                    Laba yang dimasukkan per bulan ditarik ke laporan ini, lalu dipotong seluruh biaya operasional.
+                  </p>
+                </div>
+              </div>
+
+              <!-- Tombol Aksi Tambah / Edit Catatan Laba Periode Ini -->
+              <button @click="openMonthlyProfitModal(reportSelectedMonth, reportSelectedYear)"
+                      class="px-3.5 py-2 rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-200 text-xs font-bold flex items-center justify-center space-x-2 shadow-2xs active:scale-98 transition-all cursor-pointer">
+                <i class="fa-solid fa-pen-to-square text-amber-500"></i>
+                <span x-text="hasReportMonthlyProfit ? 'Ubah Catatan Laba' : '+ Catat Laba Periode Ini'"></span>
+              </button>
+            </div>
+
+            <!-- Callout bila belum ada Catatan Laba khusus untuk bulan ini -->
+            <template x-if="!hasReportMonthlyProfit && reportPeriodType === 'month'">
+              <div class="p-3 sm:p-3.5 rounded-2xl bg-amber-50/80 dark:bg-amber-950/30 border border-amber-200/80 dark:border-amber-800/50 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+                <div class="flex items-start space-x-2.5">
+                  <i class="fa-solid fa-lightbulb text-amber-500 text-sm mt-0.5 shrink-0"></i>
+                  <div class="text-[11px] sm:text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
+                    Belum ada catatan laba khusus untuk <b><span x-text="monthNames[reportSelectedMonth] + ' ' + reportSelectedYear"></span></b>. Saat ini kalkulasi menggunakan total pemasukan transaksi. Masukkan laba kotor bulan ini agar laba bersih operasional otomatis dihitung.
+                  </div>
+                </div>
+                <button @click="openMonthlyProfitModal(reportSelectedMonth, reportSelectedYear)"
+                        class="px-3 py-1.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-[11px] font-bold shrink-0 self-start sm:self-auto cursor-pointer transition-all active:scale-98">
+                  + Input Laba Bulan Ini
+                </button>
+              </div>
+            </template>
+
+            <!-- 3 Langkah Kalkulasi Formula Visual: [A] Laba Masuk - [B] Beban Operasional = [C] Laba Bersih -->
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+              
+              <!-- Langkah A: Laba Masuk Diinput -->
+              <div class="p-3.5 sm:p-4 rounded-2xl bg-white dark:bg-slate-800/80 border border-slate-200/80 dark:border-slate-800 shadow-2xs space-y-1.5 relative overflow-hidden">
+                <div class="flex items-center justify-between">
+                  <div class="flex items-center space-x-1.5">
+                    <span class="w-5 h-5 rounded-full bg-amber-100 dark:bg-amber-950 text-amber-600 text-[10px] font-black flex items-center justify-center">A</span>
+                    <span class="text-xs font-bold text-slate-600 dark:text-slate-400">Laba Masuk (Diinput)</span>
+                  </div>
+                  <template x-if="hasReportMonthlyProfit">
+                    <span class="text-[10px] font-bold text-emerald-600 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950/60 px-2 py-0.5 rounded-md">Terhubung</span>
+                  </template>
+                </div>
+                <div class="text-lg sm:text-xl font-black font-mono-num text-slate-900 dark:text-white"
+                     x-text="formatRupiah(hasReportMonthlyProfit ? reportTotalMonthlyProfitInput : reportTotalIncome)"></div>
+                <div class="text-[11px] text-slate-400 flex items-center justify-between">
+                  <span class="truncate" x-text="hasReportMonthlyProfit && reportMonthlyProfitRecord?.catatan ? ('Ket: ' + reportMonthlyProfitRecord.catatan) : (hasReportMonthlyProfit ? 'Catatan laba tersimpan' : 'Dari transaksi tercatat')"></span>
+                </div>
+              </div>
+
+              <!-- Langkah B: Beban Kategori Terpilih (Dipotong) -->
+              <div class="p-3.5 sm:p-4 rounded-2xl bg-white dark:bg-slate-800/80 border border-rose-200/80 dark:border-rose-950/80 shadow-2xs space-y-1.5 relative overflow-hidden">
+                <div class="flex items-center justify-between">
+                  <div class="flex items-center space-x-1.5">
+                    <span class="w-5 h-5 rounded-full bg-rose-100 dark:bg-rose-950 text-rose-600 text-[10px] font-black flex items-center justify-center">B</span>
+                    <span class="text-xs font-bold text-slate-600 dark:text-slate-400">Beban Kategori Terpilih</span>
+                  </div>
+                  <button type="button" @click="showReportCategoryModal = true" 
+                          class="text-[10px] font-extrabold text-rose-600 dark:text-rose-400 bg-rose-50 dark:bg-rose-950/60 px-2 py-0.5 rounded-md hover:bg-rose-100 dark:hover:bg-rose-900/40 cursor-pointer flex items-center space-x-1">
+                    <i class="fa-solid fa-sliders text-[9px]"></i>
+                    <span x-text="effectiveReportOperationalCategoryIds.length + ' Kategori'"></span>
+                  </button>
+                </div>
+                <div class="text-lg sm:text-xl font-black font-mono-num text-rose-600 dark:text-rose-400"
+                     x-text="'- ' + formatRupiah(reportOperationalTotalExpense)"></div>
+                <div class="text-[11px] text-slate-400 flex items-center justify-between">
+                  <span x-text="reportOperationalExpenseTransactions.length + ' transaksi pemotong'"></span>
+                  <span class="font-bold text-slate-500" x-text="'Rasio: ' + reportOperationalExpenseRatio + '%'"></span>
+                </div>
+              </div>
+
+              <!-- Hasil: Laba Bersih Operasional (A - B) -->
+              <div class="p-3.5 sm:p-4 rounded-2xl border shadow-2xs space-y-1.5 relative overflow-hidden"
+                   :class="reportOperationalNetProfit >= 0 ? 'bg-emerald-500/10 dark:bg-emerald-950/30 border-emerald-500/40 text-emerald-900 dark:text-emerald-100' : 'bg-rose-500/10 dark:bg-rose-950/30 border-rose-500/40 text-rose-900 dark:text-rose-100'">
+                <div class="flex items-center justify-between">
+                  <div class="flex items-center space-x-1.5">
+                    <span class="w-5 h-5 rounded-full text-[10px] font-black flex items-center justify-center"
+                          :class="reportOperationalNetProfit >= 0 ? 'bg-emerald-200 dark:bg-emerald-900 text-emerald-800' : 'bg-rose-200 dark:bg-rose-900 text-rose-800'">=</span>
+                    <span class="text-xs font-bold" x-text="reportOperationalNetProfit >= 0 ? 'Laba Bersih Operasional' : 'Defisit Operasional'"></span>
+                  </div>
+                  <span class="text-[10px] font-black px-2 py-0.5 rounded-md"
+                        :class="reportOperationalNetProfit >= 0 ? 'bg-emerald-200 dark:bg-emerald-900 text-emerald-800' : 'bg-rose-200 dark:bg-rose-900 text-rose-800'"
+                        x-text="reportOperationalMargin + '% Margin'"></span>
+                </div>
+                <div class="text-lg sm:text-xl font-black font-mono-num"
+                     :class="reportOperationalNetProfit >= 0 ? 'text-emerald-700 dark:text-emerald-300' : 'text-rose-600 dark:text-rose-400'"
+                     x-text="formatRupiah(reportOperationalNetProfit)"></div>
+                <div class="text-[11px] text-slate-500 dark:text-slate-400">
+                  <span x-text="reportOperationalNetProfit >= 0 ? '✓ Surplus bersih setelah beban operasional dipotong' : '⚠ Beban operasional melebihi laba masuk'"></span>
+                </div>
+              </div>
+
+            </div>
+
+            <!-- Bar Kategori Pemotong Terpilih -->
+            <div class="p-3 sm:p-3.5 rounded-2xl bg-white/70 dark:bg-slate-800/60 border border-slate-200/70 dark:border-slate-800/70 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 min-w-0">
+              <div class="flex flex-col sm:flex-row sm:items-center gap-1.5 sm:gap-2 min-w-0 flex-1">
+                <span class="text-xs font-bold text-slate-500 dark:text-slate-400 shrink-0 flex items-center space-x-1">
+                  <i class="fa-solid fa-tag text-[10px] text-emerald-600"></i>
+                  <span>Kategori Pemotong:</span>
+                </span>
+                <div class="flex flex-wrap gap-1.5 items-center max-w-full">
+                  <template x-for="catId in effectiveReportOperationalCategoryIds" :key="catId">
+                    <span class="inline-flex items-center space-x-1 px-2.5 py-0.5 rounded-lg text-[10px] sm:text-[11px] font-bold bg-white dark:bg-slate-700/80 border border-slate-200 dark:border-slate-600 text-slate-700 dark:text-slate-200 shadow-2xs">
+                      <span class="w-1.5 h-1.5 rounded-full shrink-0" :style="`background-color: ${allCategories.find(c => c.CategoryID === catId)?.Warna || '#10b981'}`"></span>
+                      <span class="truncate" x-text="allCategories.find(c => c.CategoryID === catId)?.NamaKategori || catId"></span>
+                    </span>
+                  </template>
+                </div>
+              </div>
+              <button type="button" @click="showReportCategoryModal = true" 
+                      class="w-full sm:w-auto px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shrink-0 cursor-pointer transition-all shadow-xs flex items-center justify-center space-x-1.5">
+                <i class="fa-solid fa-sliders text-[10px]"></i>
+                <span>Atur Kategori Laporan</span>
+              </button>
+            </div>
+
+          </div>
+
+          <!-- 1. Ringkasan Operasional & Rasio Beban -->
+          <div class="glass-card rounded-2xl sm:rounded-3xl p-4 sm:p-6 border border-slate-200/80 dark:border-slate-800/80 space-y-4 sm:space-y-5">
+            <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+              <div class="flex items-center space-x-3">
+                <div class="w-9 h-9 sm:w-10 sm:h-10 rounded-2xl bg-emerald-100 dark:bg-emerald-950/70 text-emerald-600 flex items-center justify-center text-base sm:text-lg shrink-0">
+                  <i class="fa-solid fa-calculator"></i>
+                </div>
+                <div>
+                  <h3 class="text-sm sm:text-base font-extrabold text-slate-900 dark:text-white">Kinerja & Arus Kas Operasional</h3>
+                  <p class="text-[11px] sm:text-xs text-slate-400">Efisiensi pengeluaran rutin terhadap pemasukan operasional</p>
+                </div>
+              </div>
+              <div class="flex items-center justify-between sm:block sm:text-right pt-2 sm:pt-0 border-t border-slate-100 dark:border-slate-800/60 sm:border-0">
+                <span class="text-xs font-semibold text-slate-400">Rasio Beban:</span>
+                <div class="text-base sm:text-lg font-black"
+                     :class="reportOperationalExpenseRatio > 85 ? 'text-rose-600' : (reportOperationalExpenseRatio > 65 ? 'text-amber-500' : 'text-emerald-600')"
+                     x-text="reportOperationalExpenseRatio + '%'"></div>
+              </div>
+            </div>
+
+            <!-- Progress Bar Rasio Beban -->
+            <div class="space-y-1.5">
+              <div class="w-full bg-slate-100 dark:bg-slate-800 h-2.5 sm:h-3 rounded-full overflow-hidden">
+                <div class="h-full rounded-full transition-all duration-500"
+                     :class="reportOperationalExpenseRatio > 85 ? 'bg-rose-500' : (reportOperationalExpenseRatio > 65 ? 'bg-amber-500' : 'bg-emerald-500')"
+                     :style="`width: ${Math.min(reportOperationalExpenseRatio, 100)}%`"></div>
+              </div>
+              <div class="flex items-center justify-between text-[10px] sm:text-[11px] text-slate-400">
+                <span>0% Beban</span>
+                <span>50% Seimbang</span>
+                <span>100% Impas</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- 2. Rincian Kategori Beban & Penggunaan Laba (Digabung) -->
+          <div class="glass-card rounded-2xl sm:rounded-3xl p-4 sm:p-6 border border-slate-200/80 dark:border-slate-800/80 space-y-4 sm:space-y-5">
+            <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5 pb-2 border-b border-slate-100 dark:border-slate-800/60">
+              <div class="flex items-center space-x-2.5">
+                <div class="w-8 h-8 rounded-xl bg-purple-100 dark:bg-purple-950/70 text-purple-600 dark:text-purple-400 flex items-center justify-center text-sm font-black shrink-0">
+                  <i class="fa-solid fa-chart-pie"></i>
+                </div>
+                <div>
+                  <h3 class="text-xs sm:text-sm font-black uppercase tracking-wider text-slate-900 dark:text-white">Rincian Beban Kategori & Penggunaan Laba</h3>
+                  <p class="text-[10px] text-slate-400" x-text="reportPeriodLabel"></p>
+                </div>
+              </div>
+              <div class="flex items-center space-x-2">
+                <button type="button" @click="showReportCategoryModal = true"
+                        class="px-2.5 py-1 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700/80 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-700 text-[11px] font-bold flex items-center space-x-1.5 cursor-pointer transition-all active:scale-98">
+                  <i class="fa-solid fa-sliders text-[10px]"></i>
+                  <span>Kelola Kategori</span>
+                </button>
+              </div>
+            </div>
+
+            <!-- Breakdown Kartu Kategori Beban -->
+            <div class="space-y-2.5">
+              <span class="text-[11px] font-bold text-slate-400 uppercase tracking-wider block">Kategori Pemotong Terpilih:</span>
+              <template x-if="reportOperationalCategoryBreakdown.length === 0">
+                <p class="text-xs text-slate-400 py-3 text-center">Tidak ada pengeluaran pada kategori terpilih untuk periode ini.</p>
+              </template>
+              <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5 sm:gap-3">
+                <template x-for="cat in reportOperationalCategoryBreakdown" :key="cat.categoryId">
+                  <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/40 border border-slate-200/60 dark:border-slate-800/60 space-y-2">
+                    <div class="flex items-center justify-between gap-2">
+                      <div class="flex items-center space-x-2 min-w-0 flex-1">
+                        <div class="w-6 h-6 rounded-lg flex items-center justify-center text-white text-[11px] shrink-0" :style="`background-color: ${cat.warna}`">
+                          <i class="fa-solid" :class="cat.ikon"></i>
+                        </div>
+                        <span class="text-xs font-bold text-slate-900 dark:text-white truncate" x-text="cat.nama"></span>
+                      </div>
+                      <span class="text-xs font-mono-num font-bold text-slate-900 dark:text-white shrink-0" x-text="formatRupiah(cat.total)"></span>
+                    </div>
+                    <div class="flex items-center justify-between text-[10px] text-slate-400">
+                      <span x-text="cat.count + ' transaksi'"></span>
+                      <span class="font-bold font-mono" x-text="cat.percent + '%'"></span>
+                    </div>
+                    <div class="w-full bg-slate-200 dark:bg-slate-700 h-1.5 rounded-full overflow-hidden">
+                      <div class="h-full rounded-full" :style="`width: ${cat.percent}%; background-color: ${cat.warna}`"></div>
+                    </div>
+                  </div>
+                </template>
+              </div>
+            </div>
+
+            <!-- Rekapitulasi Tabel Formal Penggunaan Laba -->
+            <div class="pt-2 border-t border-slate-100 dark:border-slate-800/60 space-y-2">
+              <span class="text-[11px] font-bold text-slate-400 uppercase tracking-wider block">Rekapitulasi Penggunaan & Alokasi Laba:</span>
+              <div class="overflow-x-auto rounded-xl border border-slate-200 dark:border-slate-800">
+                <table class="w-full min-w-[340px] text-xs text-left border-collapse">
+                  <thead>
+                    <tr class="bg-slate-100 dark:bg-slate-800/80 text-slate-700 dark:text-slate-300 uppercase text-[10px] font-extrabold border-b border-slate-200 dark:border-slate-700">
+                      <th class="py-2 px-2.5 w-8 text-center">NO</th>
+                      <th class="py-2 px-3">KETERANGAN ALOKASI</th>
+                      <th class="py-2 px-1 text-center w-8">RP</th>
+                      <th class="py-2 px-3 text-right">NOMINAL</th>
+                    </tr>
+                  </thead>
+                  <tbody class="divide-y divide-slate-100 dark:divide-slate-800/60 font-medium text-[11px] sm:text-xs">
+                    <!-- 1. Laba Kotor -->
+                    <tr>
+                      <td class="py-2.5 px-2.5 text-center text-slate-400 font-mono text-[10.5px]">1</td>
+                      <td class="py-2.5 px-3 font-semibold text-slate-800 dark:text-slate-200">Laba Kotor (Pemasukan Terpilih)</td>
+                      <td class="py-2.5 px-1 text-center text-slate-400 text-[10.5px]">Rp</td>
+                      <td class="py-2.5 px-3 text-right font-mono-num font-bold text-slate-900 dark:text-white whitespace-nowrap"
+                          x-text="formatRupiah(hasReportMonthlyProfit ? reportTotalMonthlyProfitInput : reportTotalIncome).replace('Rp ', '')"></td>
+                    </tr>
+                    <!-- 2. Pengeluaran Operasional -->
+                    <tr>
+                      <td class="py-2.5 px-2.5 text-center text-slate-400 font-mono text-[10.5px]">2</td>
+                      <td class="py-2.5 px-3 font-semibold text-slate-800 dark:text-slate-200">Pengeluaran Beban Operasional</td>
+                      <td class="py-2.5 px-1 text-center text-slate-400 text-[10.5px]">Rp</td>
+                      <td class="py-2.5 px-3 text-right font-mono-num font-bold text-rose-700 dark:text-rose-400 whitespace-nowrap"
+                          x-text="formatRupiah(reportOperationalTotalExpense).replace('Rp ', '')"></td>
+                    </tr>
+                    <!-- LABA BERSIH (Highlight Hijau) -->
+                    <tr class="bg-emerald-50/90 dark:bg-emerald-950/40 text-emerald-800 dark:text-emerald-300 font-bold border-t border-b border-emerald-200/80 dark:border-emerald-800/60">
+                      <td class="py-2.5 px-2.5"></td>
+                      <td class="py-2.5 px-3 font-extrabold uppercase tracking-wide">LABA BERSIH OPERASIONAL</td>
+                      <td class="py-2.5 px-1 text-center font-bold text-[10.5px]">Rp</td>
+                      <td class="py-2.5 px-3 text-right font-mono-num font-black text-emerald-700 dark:text-emerald-300 text-xs sm:text-sm whitespace-nowrap"
+                          x-text="formatRupiah(reportOperationalNetProfit).replace('Rp ', '')"></td>
+                    </tr>
+                    <!-- Laba Bagi Hasil -->
+                    <tr>
+                      <td class="py-2.5 px-2.5"></td>
+                      <td class="py-2.5 px-3 font-semibold text-slate-800 dark:text-slate-200">
+                        <div class="flex items-center justify-between gap-1">
+                          <span class="flex items-center space-x-1">
+                            <span>Laba Bagi Hasil (Dialokasikan)</span>
+                            <template x-if="isReportProfitSharingFromHistory">
+                              <span class="text-[9px] font-bold text-teal-700 dark:text-teal-300 bg-teal-100 dark:bg-teal-950/80 px-1.5 py-0.2 rounded">Riwayat</span>
+                            </template>
+                          </span>
+                          <button type="button" @click="openProfitSharingModal()"
+                                  class="text-[10px] text-teal-600 dark:text-teal-400 hover:underline font-bold cursor-pointer shrink-0">
+                            Ubah
+                          </button>
+                        </div>
+                      </td>
+                      <td class="py-2.5 px-1 text-center text-slate-400 text-[10.5px]">Rp</td>
+                      <td class="py-2.5 px-3 text-right font-mono-num font-bold text-teal-700 dark:text-teal-400 whitespace-nowrap"
+                          x-text="formatRupiah(reportProfitSharingNominal).replace('Rp ', '')"></td>
+                    </tr>
+                    <!-- TOTAL SISA LABA (Highlight Hijau) -->
+                    <tr class="bg-emerald-50/90 dark:bg-emerald-950/40 text-emerald-800 dark:text-emerald-300 font-bold border-t border-b border-emerald-200/80 dark:border-emerald-800/60">
+                      <td class="py-2.5 px-2.5"></td>
+                      <td class="py-2.5 px-3 font-extrabold uppercase tracking-wide">TOTAL SISA LABA</td>
+                      <td class="py-2.5 px-1 text-center font-bold text-[10.5px]">Rp</td>
+                      <td class="py-2.5 px-3 text-right font-mono-num font-black text-emerald-700 dark:text-emerald-300 text-xs sm:text-sm whitespace-nowrap"
+                          x-text="formatRupiah(reportRemainingProfit).replace('Rp ', '')"></td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+
+          <!-- 3. PERHITUNGAN BAGI HASIL (DI BAWAH RINCIAN BEBAN KATEGORI, FORMAT SAMA DENGAN TABEL BEBAN) -->
+          <div class="glass-card rounded-2xl sm:rounded-3xl p-4 sm:p-6 border border-slate-200/80 dark:border-slate-800/80 space-y-4 sm:space-y-5">
+            <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 pb-2 border-b border-slate-100 dark:border-slate-800/60">
+              <div class="flex items-center space-x-2.5">
+                <div class="w-8 h-8 rounded-xl bg-teal-100 dark:bg-teal-950/70 text-teal-600 dark:text-teal-400 flex items-center justify-center text-sm font-black shrink-0">
+                  <i class="fa-solid fa-users"></i>
+                </div>
+                <div>
+                  <h3 class="text-xs sm:text-sm font-black uppercase tracking-wider text-slate-900 dark:text-white">Perhitungan Bagi Hasil</h3>
+                  <p class="text-[10px] text-slate-400" x-text="'Total Alokasi: ' + formatRupiah(reportProfitSharingNominal)"></p>
+                </div>
+              </div>
+              <div class="flex items-center space-x-2">
+                <button type="button" @click="openProfitSharingModal()" id="btn-profit-sharing-settings"
+                        class="px-2.5 py-1 rounded-xl bg-teal-50 dark:bg-teal-950/50 hover:bg-teal-100 dark:hover:bg-teal-900/60 text-teal-700 dark:text-teal-300 border border-teal-300/60 dark:border-teal-700/60 text-[11px] font-bold flex items-center space-x-1.5 cursor-pointer transition-all active:scale-98">
+                  <i class="fa-solid fa-sliders text-[10px]"></i>
+                  <span>Atur Bagi Hasil</span>
+                </button>
+              </div>
+            </div>
+
+            <!-- Tabel Pihak Penerima Bagi Hasil (Format Sama Penuh) -->
+            <div class="overflow-x-auto rounded-xl border border-slate-200 dark:border-slate-800">
+              <table class="w-full min-w-[360px] text-xs text-left border-collapse">
+                <thead>
+                  <tr class="bg-slate-100 dark:bg-slate-800/80 text-slate-700 dark:text-slate-300 uppercase text-[10px] font-extrabold border-b border-slate-200 dark:border-slate-700">
+                    <th class="py-2 px-2.5 w-10 text-center">NO</th>
+                    <th class="py-2 px-3">PIHAK PENERIMA</th>
+                    <th class="py-2 px-3 text-center w-28">PORSI PERSEN (%)</th>
+                    <th class="py-2 px-3 text-right">NOMINAL (RP)</th>
+                    <th class="py-2 px-3 text-right w-24">KONTRIBUSI</th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-100 dark:divide-slate-800/60 font-medium text-[11px] sm:text-xs">
+                  <template x-for="(share, idx) in reportProfitSharingDistribution" :key="share.id">
+                    <tr class="hover:bg-slate-50 dark:hover:bg-slate-800/40">
+                      <td class="py-2.5 px-2.5 text-center text-slate-400 font-mono text-[10.5px]" x-text="idx + 1"></td>
+                      <td class="py-2.5 px-3 font-semibold text-slate-800 dark:text-slate-200" x-text="share.name"></td>
+                      <td class="py-2.5 px-3 text-center font-mono font-bold text-slate-800 dark:text-slate-200" x-text="share.percent + '%'"></td>
+                      <td class="py-2.5 px-3 text-right font-mono-num font-bold text-slate-900 dark:text-white whitespace-nowrap"
+                          x-text="formatRupiah(share.nominal)"></td>
+                      <td class="py-2.5 px-3 text-right font-mono-num font-semibold text-slate-500 dark:text-slate-400" x-text="share.percent + '%'"></td>
+                    </tr>
+                  </template>
+                </tbody>
+                <tfoot>
+                  <tr class="bg-slate-100 dark:bg-slate-800 font-extrabold text-slate-900 dark:text-white border-t-2 border-slate-200 dark:border-slate-700 text-[11px] sm:text-xs">
+                    <td colspan="2" class="py-2.5 px-3 text-right uppercase text-[10px] sm:text-[11px]">TOTAL BAGI HASIL:</td>
+                    <td class="py-2.5 px-3 text-center font-mono text-[10.5px] sm:text-xs" x-text="reportProfitSharingTotalPercent + '%'"></td>
+                    <td class="py-2.5 px-3 text-right font-mono-num font-black text-xs sm:text-sm text-teal-700 dark:text-teal-400 whitespace-nowrap"
+                        x-text="formatRupiah(reportProfitSharingNominal)"></td>
+                    <td class="py-2.5 px-3 text-right font-mono-num text-xs">100%</td>
+                  </tr>
+                </tfoot>
+              </table>
+            </div>
+          </div>
+
+          <!-- Tabel / List Mutasi Transaksi Operasional -->
+          <div class="glass-card rounded-2xl sm:rounded-3xl p-4 sm:p-6 border border-slate-200/80 dark:border-slate-800/80 space-y-3 sm:space-y-4">
+            <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+              <h3 class="text-sm sm:text-base font-extrabold text-slate-900 dark:text-white flex items-center space-x-2">
+                <i class="fa-solid fa-list-check text-emerald-600"></i>
+                <span>Daftar Transaksi Beban Terpilih (<span x-text="reportOperationalFilteredTransactions.length"></span>)</span>
+              </h3>
+              <div class="no-print relative w-full sm:w-auto">
+                <i class="fa-solid fa-magnifying-glass absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-xs"></i>
+                <input type="text" x-model="reportSearchQuery" placeholder="Cari transaksi..."
+                       class="w-full sm:w-64 pl-8 pr-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs focus:outline-none">
+              </div>
+            </div>
+
+            <template x-if="reportOperationalFilteredTransactions.length === 0">
+              <div class="py-8 text-center text-slate-400 space-y-1">
+                <i class="fa-solid fa-receipt text-3xl opacity-40"></i>
+                <p class="text-xs font-semibold">Tidak ada transaksi pemotong pada filter ini</p>
+              </div>
+            </template>
+
+            <!-- Tampilan Desktop & Print (Tabel Formal) -->
+            <div class="hidden md:block print:block overflow-x-auto" x-show="reportOperationalFilteredTransactions.length > 0">
+              <table class="w-full text-left text-xs">
+                <thead>
+                  <tr class="border-b border-slate-200 dark:border-slate-800 text-slate-400 uppercase text-[10px] font-extrabold">
+                    <th class="py-2.5 px-3">Tanggal</th>
+                    <th class="py-2.5 px-3">Jenis</th>
+                    <th class="py-2.5 px-3">Akun Rekening</th>
+                    <th class="py-2.5 px-3">Kategori</th>
+                    <th class="py-2.5 px-3">Deskripsi</th>
+                    <th class="py-2.5 px-3 text-right">Nominal</th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-100 dark:divide-slate-800/60">
+                  <template x-for="t in reportOperationalFilteredTransactions" :key="t.TransactionID">
+                    <tr class="hover:bg-slate-50 dark:hover:bg-slate-800/40 transition-colors">
+                      <td class="py-2.5 px-3 font-mono text-[11px] text-slate-500 whitespace-nowrap" x-text="formatDateOnly(t.Tanggal)"></td>
+                      <td class="py-2.5 px-3">
+                        <span class="px-2 py-0.5 rounded-md text-[10px] font-extrabold uppercase"
+                              :class="t.TipeTransaksi === 'PEMASUKAN' ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950/80 dark:text-emerald-300' : 'bg-rose-100 text-rose-700 dark:bg-rose-950/80 dark:text-rose-300'"
+                              x-text="t.TipeTransaksi"></span>
+                      </td>
+                      <td class="py-2.5 px-3 font-medium text-slate-700 dark:text-slate-300"
+                          x-text="allAccounts.find(a => a.AccountID === t.AccountID)?.NamaAkun || t.AccountID"></td>
+                      <td class="py-2.5 px-3 text-slate-600 dark:text-slate-400"
+                          x-text="allCategories.find(c => c.CategoryID === t.CategoryID)?.NamaKategori || '-'"></td>
+                      <td class="py-2.5 px-3 text-slate-600 dark:text-slate-400 max-w-xs truncate" x-text="t.Deskripsi || '-'"></td>
+                      <td class="py-2.5 px-3 text-right font-mono-num font-bold whitespace-nowrap"
+                          :class="t.TipeTransaksi === 'PEMASUKAN' ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400'"
+                          x-text="(t.TipeTransaksi === 'PEMASUKAN' ? '+ ' : '- ') + formatRupiah(t.Nominal)"></td>
+                    </tr>
+                  </template>
+                </tbody>
+              </table>
+            </div>
+
+            <!-- Tampilan Khusus Layar Mobile (Kartu Timeline Rapi & Ringkas Tanpa Horizontal Scroll) -->
+            <div class="md:hidden print:hidden divide-y divide-slate-100 dark:divide-slate-800/80" x-show="reportOperationalFilteredTransactions.length > 0">
+              <template x-for="t in reportOperationalFilteredTransactions" :key="t.TransactionID">
+                <div class="py-3 flex items-start justify-between gap-3">
+                  <div class="flex items-start space-x-2.5 min-w-0 flex-1">
+                    <div class="w-8 h-8 rounded-xl flex items-center justify-center shrink-0 mt-0.5 shadow-2xs"
+                         :class="t.TipeTransaksi === 'PEMASUKAN' ? 'bg-emerald-100 text-emerald-600 dark:bg-emerald-950/70 dark:text-emerald-400' : 'bg-rose-100 text-rose-600 dark:bg-rose-950/70 dark:text-rose-400'">
+                      <i class="fa-solid text-xs" :class="t.TipeTransaksi === 'PEMASUKAN' ? 'fa-arrow-down' : 'fa-arrow-up'"></i>
+                    </div>
+                    <div class="min-w-0 flex-1">
+                      <h4 class="text-xs font-bold text-slate-900 dark:text-white truncate" x-text="t.Deskripsi || allCategories.find(c => c.CategoryID === t.CategoryID)?.NamaKategori || 'Transaksi'"></h4>
+                      <div class="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-[10px] text-slate-400 dark:text-slate-500 mt-0.5">
+                        <span class="font-mono" x-text="formatDateOnly(t.Tanggal)"></span>
+                        <span>•</span>
+                        <span class="font-medium text-slate-600 dark:text-slate-300 truncate max-w-[120px]" x-text="allAccounts.find(a => a.AccountID === t.AccountID)?.NamaAkun || t.AccountID"></span>
+                        <span>•</span>
+                        <span class="px-1.5 py-0.2 rounded bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 font-semibold" x-text="allCategories.find(c => c.CategoryID === t.CategoryID)?.NamaKategori || '-'"></span>
+                      </div>
+                    </div>
+                  </div>
+                  <div class="text-right shrink-0">
+                    <span class="text-xs font-extrabold font-mono-num whitespace-nowrap block"
+                          :class="t.TipeTransaksi === 'PEMASUKAN' ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400'"
+                          x-text="(t.TipeTransaksi === 'PEMASUKAN' ? '+ ' : '- ') + formatRupiah(t.Nominal)"></span>
+                    <span class="text-[9px] font-extrabold uppercase px-1.5 py-0.5 rounded mt-0.5 inline-block"
+                          :class="t.TipeTransaksi === 'PEMASUKAN' ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300' : 'bg-rose-50 text-rose-700 dark:bg-rose-950/40 dark:text-rose-300'"
+                          x-text="t.TipeTransaksi"></span>
+                  </div>
+                </div>
+              </template>
+            </div>
+          </div>
+
+        </div>
+      </template>
+
+      <!-- ================= TAMPILAN 2: LAPORAN SELURUH KEUANGAN KOMPREHENSIF ================= -->
+      <template x-if="reportType === 'komprehensif'">
+        <div class="space-y-4 sm:space-y-6">
+
+          <!-- 1. Ringkasan Laba Rugi Komprehensif (Income Statement) -->
+          <div class="glass-card rounded-2xl sm:rounded-3xl p-4 sm:p-6 border border-slate-200/80 dark:border-slate-800/80 space-y-3 sm:space-y-4">
+            <h3 class="text-sm sm:text-base font-extrabold text-slate-900 dark:text-white flex items-center space-x-2">
+              <i class="fa-solid fa-file-invoice text-emerald-600"></i>
+              <span>Laporan Laba / Rugi Komprehensif</span>
+            </h3>
+
+            <div class="p-3.5 sm:p-4 rounded-xl sm:rounded-2xl bg-slate-50 dark:bg-slate-800/40 border border-slate-200/60 dark:border-slate-800/60 space-y-2.5 sm:space-y-3 text-xs">
+              <div class="flex items-center justify-between py-1 gap-2">
+                <span class="font-bold text-slate-700 dark:text-slate-300">Total Pendapatan & Pemasukan (A)</span>
+                <span class="font-extrabold font-mono-num text-emerald-600 dark:text-emerald-400 text-xs sm:text-sm shrink-0" x-text="formatRupiah(reportTotalIncome)"></span>
+              </div>
+              <div class="flex items-center justify-between py-1 border-t border-slate-200/60 dark:border-slate-700/60 gap-2">
+                <span class="font-bold text-slate-700 dark:text-slate-300">Total Biaya & Pengeluaran (B)</span>
+                <span class="font-extrabold font-mono-num text-rose-600 dark:text-rose-400 text-xs sm:text-sm shrink-0" x-text="formatRupiah(reportTotalExpense)"></span>
+              </div>
+              <div class="flex items-center justify-between py-2 border-t-2 border-slate-300 dark:border-slate-600 gap-2">
+                <span class="font-extrabold text-slate-900 dark:text-white text-xs sm:text-sm">SURPLUS / DEFISIT BERSIH (A - B)</span>
+                <span class="font-black font-mono-num text-sm sm:text-base shrink-0"
+                      :class="reportNetSurplus >= 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400'"
+                      x-text="formatRupiah(reportNetSurplus)"></span>
+              </div>
+            </div>
+          </div>
+
+          <!-- 2. Neraca Kas & Likuiditas Rekening (Cash Balance Sheet) -->
+          <div class="glass-card rounded-2xl sm:rounded-3xl p-4 sm:p-6 border border-slate-200/80 dark:border-slate-800/80 space-y-3 sm:space-y-4">
+            <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1 sm:gap-4">
+              <div>
+                <h3 class="text-sm sm:text-base font-extrabold text-slate-900 dark:text-white flex items-center space-x-2">
+                  <i class="fa-solid fa-building-columns text-blue-600"></i>
+                  <span>Posisi Kas & Mutasi Rekening</span>
+                </h3>
+                <p class="text-[11px] sm:text-xs text-slate-400">Saldo terkini dan arus uang di bank, kas, dan e-wallet</p>
+              </div>
+              <span class="text-xs font-bold text-slate-600 dark:text-slate-300 font-mono-num pt-1 sm:pt-0" x-text="'Total: ' + formatRupiah(reportTotalBalance)"></span>
+            </div>
+
+            <!-- Desktop & Print Table -->
+            <div class="hidden md:block print:block overflow-x-auto">
+              <table class="w-full text-left text-xs">
+                <thead>
+                  <tr class="border-b border-slate-200 dark:border-slate-800 text-slate-400 uppercase text-[10px] font-extrabold">
+                    <th class="py-2.5 px-3">Akun Rekening</th>
+                    <th class="py-2.5 px-3">Tipe</th>
+                    <th class="py-2.5 px-3 text-right">Dana Masuk</th>
+                    <th class="py-2.5 px-3 text-right">Dana Keluar</th>
+                    <th class="py-2.5 px-3 text-right">Arus Bersih</th>
+                    <th class="py-2.5 px-3 text-right font-black">Saldo Terkini</th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-100 dark:divide-slate-800/60">
+                  <template x-for="acc in reportAccountBreakdown" :key="acc.accountId">
+                    <tr class="hover:bg-slate-50 dark:hover:bg-slate-800/40">
+                      <td class="py-2.5 px-3 font-bold text-slate-900 dark:text-white flex items-center space-x-2">
+                        <div class="w-6 h-6 rounded-md flex items-center justify-center text-white text-[10px]" :style="`background-color: ${acc.warna}`">
+                          <i class="fa-solid" :class="acc.ikon"></i>
+                        </div>
+                        <span x-text="acc.namaAkun"></span>
+                      </td>
+                      <td class="py-2.5 px-3 font-semibold text-slate-500 uppercase text-[10px]" x-text="acc.tipeAkun"></td>
+                      <td class="py-2.5 px-3 text-right font-mono-num text-emerald-600 font-semibold" x-text="formatRupiah(acc.totalMasuk)"></td>
+                      <td class="py-2.5 px-3 text-right font-mono-num text-rose-600 font-semibold" x-text="formatRupiah(acc.totalKeluar)"></td>
+                      <td class="py-2.5 px-3 text-right font-mono-num font-bold"
+                          :class="acc.netFlow >= 0 ? 'text-emerald-700 dark:text-emerald-300' : 'text-rose-600 dark:text-rose-400'"
+                          x-text="(acc.netFlow >= 0 ? '+ ' : '') + formatRupiah(acc.netFlow)"></td>
+                      <td class="py-2.5 px-3 text-right font-mono-num font-extrabold text-slate-900 dark:text-white text-sm" x-text="formatRupiah(acc.saldoSekarang)"></td>
+                    </tr>
+                  </template>
+                </tbody>
+              </table>
+            </div>
+
+            <!-- Mobile Screen Cards (Rapi & Mudah Dibaca) -->
+            <div class="space-y-3 md:hidden print:hidden">
+              <template x-for="acc in reportAccountBreakdown" :key="acc.accountId">
+                <div class="p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-800/40 border border-slate-200/60 dark:border-slate-800/60 space-y-2.5">
+                  <div class="flex items-center justify-between">
+                    <div class="flex items-center space-x-2.5 min-w-0 flex-1">
+                      <div class="w-7 h-7 rounded-lg flex items-center justify-center text-white text-xs shrink-0" :style="`background-color: ${acc.warna}`">
+                        <i class="fa-solid" :class="acc.ikon"></i>
+                      </div>
+                      <div class="min-w-0 flex-1">
+                        <h4 class="text-xs font-bold text-slate-900 dark:text-white truncate" x-text="acc.namaAkun"></h4>
+                        <span class="text-[10px] text-slate-400 uppercase font-semibold block" x-text="acc.tipeAkun"></span>
+                      </div>
+                    </div>
+                    <div class="text-right shrink-0">
+                      <span class="text-xs font-extrabold font-mono-num text-slate-900 dark:text-white block" x-text="formatRupiah(acc.saldoSekarang)"></span>
+                      <span class="text-[9px] text-slate-400 block">Saldo Terkini</span>
+                    </div>
+                  </div>
+                  <div class="grid grid-cols-3 gap-2 pt-2 border-t border-slate-200/50 dark:border-slate-700/50 text-[10px]">
+                    <div>
+                      <span class="text-slate-400 block">Masuk</span>
+                      <span class="font-bold font-mono-num text-emerald-600 dark:text-emerald-400 truncate block" x-text="formatRupiah(acc.totalMasuk)"></span>
+                    </div>
+                    <div>
+                      <span class="text-slate-400 block">Keluar</span>
+                      <span class="font-bold font-mono-num text-rose-600 dark:text-rose-400 truncate block" x-text="formatRupiah(acc.totalKeluar)"></span>
+                    </div>
+                    <div class="text-right">
+                      <span class="text-slate-400 block">Arus Bersih</span>
+                      <span class="font-bold font-mono-num truncate block"
+                            :class="acc.netFlow >= 0 ? 'text-emerald-700 dark:text-emerald-300' : 'text-rose-600 dark:text-rose-400'"
+                            x-text="(acc.netFlow >= 0 ? '+ ' : '') + formatRupiah(acc.netFlow)"></span>
+                    </div>
+                  </div>
+                </div>
+              </template>
+            </div>
+          </div>
+
+          <!-- 3. Rincian Pindah Dana Antar Rekening (Transfers) -->
+          <div class="glass-card rounded-2xl sm:rounded-3xl p-4 sm:p-6 border border-slate-200/80 dark:border-slate-800/80 space-y-3 sm:space-y-4">
+            <h3 class="text-sm sm:text-base font-extrabold text-slate-900 dark:text-white flex items-center space-x-2">
+              <i class="fa-solid fa-right-left text-blue-600"></i>
+              <span>Riwayat Pindah Dana Antar Akun (<span x-text="reportFilteredTransfers.length"></span>)</span>
+            </h3>
+
+            <template x-if="reportFilteredTransfers.length === 0">
+              <p class="text-xs text-slate-400 py-3 text-center">Tidak ada mutasi pindah dana pada periode ini.</p>
+            </template>
+
+            <!-- Desktop & Print Table -->
+            <div class="hidden md:block print:block overflow-x-auto" x-show="reportFilteredTransfers.length > 0">
+              <table class="w-full text-left text-xs">
+                <thead>
+                  <tr class="border-b border-slate-200 dark:border-slate-800 text-slate-400 uppercase text-[10px] font-extrabold">
+                    <th class="py-2.5 px-3">Tanggal</th>
+                    <th class="py-2.5 px-3">Dari Akun</th>
+                    <th class="py-2.5 px-3">Ke Akun</th>
+                    <th class="py-2.5 px-3">Catatan</th>
+                    <th class="py-2.5 px-3 text-right">Biaya Admin</th>
+                    <th class="py-2.5 px-3 text-right">Nominal Transfer</th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-100 dark:divide-slate-800/60">
+                  <template x-for="tr in reportFilteredTransfers" :key="tr.TransferID">
+                    <tr class="hover:bg-slate-50 dark:hover:bg-slate-800/40">
+                      <td class="py-2.5 px-3 font-mono text-[11px] text-slate-500 whitespace-nowrap" x-text="formatDateOnly(tr.Tanggal)"></td>
+                      <td class="py-2.5 px-3 font-medium text-slate-800 dark:text-slate-200"
+                          x-text="allAccounts.find(a => a.AccountID === tr.FromAccountID)?.NamaAkun || tr.FromAccountID"></td>
+                      <td class="py-2.5 px-3 font-medium text-slate-800 dark:text-slate-200"
+                          x-text="allAccounts.find(a => a.AccountID === tr.ToAccountID)?.NamaAkun || tr.ToAccountID"></td>
+                      <td class="py-2.5 px-3 text-slate-500" x-text="tr.Catatan || '-'"></td>
+                      <td class="py-2.5 px-3 text-right font-mono-num text-slate-500" x-text="formatRupiah(tr.BiayaAdmin || 0)"></td>
+                      <td class="py-2.5 px-3 text-right font-mono-num font-bold text-blue-600 dark:text-blue-400" x-text="formatRupiah(tr.Nominal)"></td>
+                    </tr>
+                  </template>
+                </tbody>
+              </table>
+            </div>
+
+            <!-- Mobile Screen Cards (Rapi & Elegan) -->
+            <div class="space-y-2.5 md:hidden print:hidden" x-show="reportFilteredTransfers.length > 0">
+              <template x-for="tr in reportFilteredTransfers" :key="tr.TransferID">
+                <div class="p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-800/40 border border-slate-200/60 dark:border-slate-800/60 space-y-2">
+                  <div class="flex items-center justify-between">
+                    <span class="text-[10px] font-mono text-slate-400" x-text="formatDateOnly(tr.Tanggal)"></span>
+                    <span class="text-xs font-extrabold font-mono-num text-blue-600 dark:text-blue-400" x-text="formatRupiah(tr.Nominal)"></span>
+                  </div>
+                  <div class="flex items-center space-x-2 text-xs font-semibold text-slate-800 dark:text-slate-200">
+                    <span class="truncate" x-text="allAccounts.find(a => a.AccountID === tr.FromAccountID)?.NamaAkun || tr.FromAccountID"></span>
+                    <i class="fa-solid fa-arrow-right text-[10px] text-blue-500 shrink-0"></i>
+                    <span class="truncate" x-text="allAccounts.find(a => a.AccountID === tr.ToAccountID)?.NamaAkun || tr.ToAccountID"></span>
+                  </div>
+                  <div class="flex items-center justify-between text-[10px] text-slate-400 pt-1.5 border-t border-slate-200/50 dark:border-slate-700/50">
+                    <span class="truncate max-w-[200px]" x-text="tr.Catatan || 'Transfer antar dompet'"></span>
+                    <span x-show="tr.BiayaAdmin > 0" class="shrink-0 text-amber-600 dark:text-amber-400 font-medium" x-text="'Admin: ' + formatRupiah(tr.BiayaAdmin)"></span>
+                  </div>
+                </div>
+              </template>
+            </div>
+          </div>
+
+        </div>
+      </template>
+
+    </div>

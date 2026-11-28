@@ -1,0 +1,134 @@
+  <!-- Anti-Inspect & DevTools Protection Guard -->
+  <script>
+    (function initSecurityShield() {
+      if (typeof window === 'undefined') return;
+
+      // 1. Cek apakah berjalan di Localhost, 127.0.0.1, atau IDE Live Preview
+      const isLocalhost = window.location.hostname === 'localhost' || 
+                          window.location.hostname === '127.0.0.1' || 
+                          window.location.protocol === 'file:' ||
+                          window.location.search.includes('serverWindowId=');
+
+      // Helper untuk me-lock atau unlock Dev Mode
+      window.lockDevMode = function() {
+        localStorage.removeItem('DOMPETKU_DEV_MODE');
+        alert('🔒 Proteksi Anti-Inspect diaktifkan kembali! Halaman akan dikunci.');
+        location.reload();
+      };
+
+      // Di localhost / IDE Live Preview: Bebaskan inspeksi otomatis agar live preview dan development lancar
+      if (isLocalhost) {
+        console.info('🛡️ Lingkungan Lokal/Preview terdeteksi (127.0.0.1 / localhost): Proteksi inspeksi dinonaktifkan otomatis agar live preview lancar.');
+        return;
+      }
+
+      const isDevActive = localStorage.getItem('DOMPETKU_DEV_MODE') === 'true';
+
+      // Selalu pasang shortcut Ctrl + Alt + Shift + D untuk Toggle ON / OFF di Production
+      window.addEventListener('keydown', function(e) {
+        const key = e.key ? e.key.toLowerCase() : '';
+        const isCtrl = e.ctrlKey || e.metaKey;
+
+        // Toggle Dev Mode: Ctrl + Alt + Shift + D (atau Cmd + Alt + Shift + D)
+        if (isCtrl && e.altKey && e.shiftKey && key === 'd') {
+          e.preventDefault();
+          e.stopPropagation();
+
+          if (localStorage.getItem('DOMPETKU_DEV_MODE') === 'true') {
+            const reLock = confirm('Mode Pengembang saat ini AKTIF.\n\nApakah Anda ingin menonaktifkannya dan mengunci kembali proteksi anti-inspect?');
+            if (reLock) {
+              window.lockDevMode();
+            }
+          } else {
+            const secret = prompt('Masukkan Kunci Pengembang untuk membuka akses inspect:');
+            // Kunci khusus pengembang: supermenbaik97
+            if (secret && (secret === 'supermenbaik97' || (typeof btoa !== 'undefined' && btoa(secret) === 'c3VwZXJtZW5iYWlrOTc='))) {
+              localStorage.setItem('DOMPETKU_DEV_MODE', 'true');
+              alert('🔓 Mode Pengembang Berhasil Diaktifkan!\nProteksi inspeksi dinonaktifkan.\n\nUntuk mengunci kembali: tekan Ctrl+Alt+Shift+D lagi, klik tombol [Kunci] di kiri bawah, atau ketik lockDevMode() di konsol.');
+              location.reload();
+            } else if (secret !== null) {
+              alert('❌ Kunci pengembang salah! Akses ditolak.');
+            }
+          }
+          return false;
+        }
+      }, { capture: true });
+
+      // Jika Dev Mode sedang aktif di Production:
+      if (isDevActive) {
+        window.addEventListener('DOMContentLoaded', function() {
+          if (document.getElementById('dev-mode-badge')) return;
+          const badge = document.createElement('div');
+          badge.id = 'dev-mode-badge';
+          badge.style.cssText = 'position:fixed;bottom:14px;left:14px;z-index:99999;background:rgba(6,78,59,0.95);color:#a7f3d0;border:1px solid rgba(16,185,129,0.6);font-size:11px;font-weight:700;padding:6px 12px;border-radius:12px;box-shadow:0 8px 20px rgba(0,0,0,0.35);backdrop-filter:blur(8px);display:flex;align-items:center;gap:8px;font-family:system-ui,-apple-system,sans-serif;';
+          badge.innerHTML = '<span style="width:8px;height:8px;border-radius:50%;background:#10b981;box-shadow:0 0 8px #10b981;display:inline-block;"></span><span>Dev Mode Aktif</span><button style="margin-left:4px;background:#047857;color:#ffffff;border:none;padding:3px 10px;border-radius:8px;cursor:pointer;font-weight:bold;font-size:11px;transition:all 0.15s;">Kunci</button>';
+          badge.querySelector('button').onclick = function() { window.lockDevMode(); };
+          document.body.appendChild(badge);
+        });
+        return;
+      }
+
+      // Proteksi Production:
+      // 1. Blokir Menu Klik Kanan
+      window.addEventListener('contextmenu', function(e) {
+        const tag = (e.target && e.target.tagName ? e.target.tagName : '').toLowerCase();
+        if (tag === 'input' || tag === 'textarea') return;
+        e.preventDefault();
+        e.stopPropagation();
+        return false;
+      }, { capture: true });
+
+      // 2. Blokir Shortcut Keyboard DevTools & Inspect
+      window.addEventListener('keydown', function(e) {
+        const key = e.key ? e.key.toLowerCase() : '';
+        const code = e.keyCode || e.which;
+        const isCtrl = e.ctrlKey || e.metaKey;
+
+        // F12
+        if (code === 123 || key === 'f12') {
+          e.preventDefault();
+          e.stopPropagation();
+          return false;
+        }
+
+        // Ctrl+Shift+I (DevTools), Ctrl+Shift+J (Console), Ctrl+Shift+C (Element Picker), Ctrl+Shift+K
+        if (isCtrl && e.shiftKey && (key === 'i' || key === 'j' || key === 'c' || key === 'k')) {
+          e.preventDefault();
+          e.stopPropagation();
+          return false;
+        }
+
+        // Ctrl+U (View Source)
+        if (isCtrl && key === 'u') {
+          e.preventDefault();
+          e.stopPropagation();
+          return false;
+        }
+
+        // Ctrl+S (Save Page)
+        if (isCtrl && key === 's') {
+          e.preventDefault();
+          e.stopPropagation();
+          return false;
+        }
+      }, { capture: true });
+
+      // 3. Clear Console & Tampilkan Banner Peringatan Keamanan
+      const banConsole = function() {
+        try {
+          console.clear();
+          console.log(
+            '%c⚠️ PERINGATAN KEAMANAN FINANSIAL',
+            'background: #dc2626; color: white; font-size: 20px; font-weight: 900; padding: 8px 16px; border-radius: 8px;'
+          );
+          console.log(
+            '%cJANGAN MENJALANKAN SKRIP ATAU PERINTAH APA PUN DI SINI!\nFitur ini dilindungi untuk menjaga kerahasiaan saldo, data transaksi, dan akun DompetKu.',
+            'color: #ef4444; font-size: 13px; font-weight: 600; line-height: 1.5;'
+          );
+        } catch (err) {}
+      };
+
+      banConsole();
+      setInterval(banConsole, 4000);
+    })();
+  </script>

@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>DompetKu — Catatan Keuangan Pribadi & Multi-Akun</title>
+  <meta name="description" content="Aplikasi pencatatan keuangan pribadi dengan multi-dompet (tunai, bank, e-wallet) dan fitur pindah dana real-time.">
+  <link rel="icon" type="image/png" href="/favicon.png">
+  <link rel="icon" type="image/x-icon" href="/favicon.ico">
+  <link rel="apple-touch-icon" href="/logo-192.png">
+  <link rel="manifest" href="/manifest.json">
+  <meta name="theme-color" content="#059669">
+
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          colors: {
+            brand: {
+              50: '#ecfdf5',
+              100: '#d1fae5',
+              200: '#a7f3d0',
+              500: '#10b981',
+              600: '#059669',
+              700: '#047857',
+              800: '#065f46',
+              900: '#064e3b',
+            }
+          }
+        }
+      }
+    }
+  </script>
+
+  <!-- Font Awesome 6 -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+  <!-- SweetAlert2 -->
+  <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+
+  <!-- html2pdf.js for Direct Client-side PDF Downloads -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+
+  <!-- Alpine.js 3.13.3 -->
+  <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.13.3/dist/cdn.min.js"></script>
+
+  <!-- @include partials/security-guard.html -->
+
+  <!-- Include Stylesheet -->
+  <?!= include('Stylesheet'); ?>
+</head>
+<body class="bg-slate-50 text-slate-800 dark:bg-slate-950 dark:text-slate-100 min-h-screen transition-colors duration-200 overflow-x-clip" x-data="appData()" x-init="init()">
+
+  <!-- @include partials/login.html -->
+
+  <div x-show="isLoggedIn" x-cloak class="min-h-screen flex">
+    <!-- @include partials/sidebar.html -->
+
+    <!-- 3. MAIN APP WRAPPER (Offset by sidebar width md:pl-72) -->
+    <div class="flex-1 md:pl-72 flex flex-col min-h-screen min-w-0 max-w-full overflow-x-clip">
+      <!-- @include partials/topbar.html -->
+
+      <!-- MAIN CONTENT CONTAINER -->
+      <main class="max-w-7xl mx-auto w-full px-4 sm:px-6 lg:px-8 py-6 pb-32 md:pb-12 space-y-6 min-w-0 max-w-full overflow-x-hidden sm:overflow-x-visible">
+        <!-- @include partials/period-ribbon.html -->
+        <!-- @include views/dashboard.html -->
+        <!-- @include views/accounts.html -->
+        <!-- @include views/transactions.html -->
+        <!-- @include views/analytics.html -->
+        <!-- @include views/reports.html -->
+        <!-- @include views/categories.html -->
+        <!-- @include views/wallets.html -->
+        <!-- @include views/users.html -->
+        <!-- @include views/archive.html -->
+      </main>
+
+      <!-- @include partials/footer.html -->
+    </div> <!-- /flex-1 md:pl-72 -->
+  </div> <!-- /min-h-screen flex -->
+
+  <!-- @include modals/transfer.html -->
+  <!-- @include modals/transaction.html -->
+  <!-- @include modals/account.html -->
+  <!-- @include modals/detail.html -->
+  <!-- @include modals/category.html -->
+  <!-- @include modals/month-picker.html -->
+  <!-- @include modals/budget.html -->
+  <!-- @include modals/wallet.html -->
+  <!-- @include modals/user.html -->
+  <!-- @include modals/switch-user.html -->
+  <!-- @include modals/monthly-profit.html -->
+  <!-- @include modals/report-category.html -->
+  <!-- @include modals/profit-sharing.html -->
+  <!-- @include modals/print-preview.html -->
+  <!-- @include modals/logout.html -->
+
+  <!-- @include partials/mobile-nav.html -->
+  <!-- @include partials/save-progress.html -->
+
+  <!-- Server Data Injection -->
+  <script>
+    window.SERVER_DATA = <?!= serverData ?>;
+  </script>
+
+  <!-- Include JavaScript Logic -->
+  <?!= include('JavaScript'); ?>
+
+  <!-- Register PWA Service Worker -->
+  <script>
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('/sw.js').then((reg) => {
+          reg.update();
+        }).catch(err => {
+          console.warn('PWA SW registration failed:', err);
+        });
+      });
+    }
+  </script>
+</body>
+</html>

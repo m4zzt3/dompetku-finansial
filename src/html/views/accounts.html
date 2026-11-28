@@ -1,0 +1,81 @@
+    <!-- ================= ACCOUNTS TAB ================= -->
+    <div x-show="activeTab === 'accounts'" x-transition class="space-y-6">
+      <!-- Header Tab -->
+      <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 sm:gap-4">
+        <div>
+          <div class="flex items-center space-x-2 flex-wrap gap-y-1">
+            <h2 class="text-xl sm:text-2xl font-extrabold text-slate-900 dark:text-white">Kelola Akun & Dompet</h2>
+            <span class="inline-flex items-center space-x-1.5 px-2.5 py-0.5 rounded-full text-xs font-bold border"
+                  :style="'background-color: ' + (activeWallet.Warna || '#059669') + '15; color: ' + (activeWallet.Warna || '#059669') + '; border-color: ' + (activeWallet.Warna || '#059669') + '40'">
+              <i class="fa-solid text-[10px]" :class="activeWallet.Ikon || 'fa-wallet'"></i>
+              <span x-text="activeWallet.NamaDompet"></span>
+            </span>
+          </div>
+          <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-0.5">Atur seluruh rekening bank, dompet tunai fisik, dan e-wallet Anda</p>
+        </div>
+        <div class="flex items-center space-x-2 w-full sm:w-auto">
+          <template x-if="canCreateWallet">
+            <button @click="openAddWalletModal()" class="flex-1 sm:flex-none px-3 py-2 sm:px-3.5 sm:py-2.5 rounded-xl border border-slate-200 dark:border-slate-800 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-300 font-semibold text-xs sm:text-sm flex items-center justify-center space-x-1.5 transition-all cursor-pointer">
+              <i class="fa-solid fa-wallet text-emerald-600 text-xs"></i>
+              <span>+ Dompet</span>
+            </button>
+          </template>
+          <button @click="openAddAccountModal()" class="flex-1 sm:flex-none px-3.5 py-2 sm:px-4 sm:py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-xs sm:text-sm flex items-center justify-center space-x-1.5 shadow-md shadow-emerald-500/20 active:scale-95 transition-all cursor-pointer">
+            <i class="fa-solid fa-plus text-xs"></i>
+            <span>Tambah Akun</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Grid Cards Akun (Kompak, Rapi & Responsif di Mobile) -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4 lg:gap-5">
+        <template x-for="acc in accounts" :key="acc.AccountID">
+          <div class="rounded-2xl sm:rounded-3xl p-3.5 sm:p-5 glass-card border border-slate-200/80 dark:border-slate-800/80 shadow-xs hover:shadow-md transition-all duration-200 relative overflow-hidden flex flex-col justify-between">
+            <div>
+              <!-- Baris Atas: Ikon + Nama/No Rekening (Kiri) & Badge Tipe + Tombol Aksi (Kanan) -->
+              <div class="flex items-start justify-between gap-2 min-w-0">
+                <div class="flex items-center space-x-2.5 min-w-0 flex-1">
+                  <div class="w-10 h-10 rounded-xl sm:rounded-2xl flex items-center justify-center text-white text-sm sm:text-base shadow-xs shrink-0 transition-transform"
+                       :style="`background-color: ${acc.Warna || '#059669'}`">
+                    <i class="fa-solid" :class="acc.Ikon || 'fa-building-columns'"></i>
+                  </div>
+                  <div class="min-w-0 flex-1">
+                    <h3 class="text-sm sm:text-base font-bold text-slate-900 dark:text-white truncate" x-text="acc.NamaAkun"></h3>
+                    <p class="text-[11px] text-slate-400 dark:text-slate-500 truncate" x-text="(acc.NomorAkun && acc.NomorAkun !== '-') ? acc.NomorAkun : (acc.TipeAkun === 'BANK' ? 'Rekening Bank' : (acc.TipeAkun === 'TUNAI' ? 'Uang Fisik' : 'E-Wallet'))"></p>
+                  </div>
+                </div>
+
+                <div class="flex items-center space-x-1 shrink-0">
+                  <span class="text-[9px] sm:text-[10px] font-bold px-2 py-0.5 rounded-full uppercase tracking-wider bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300"
+                        x-text="acc.TipeAkun"></span>
+                  <button @click="openEditAccountModal(acc)" title="Edit Akun" class="w-7 h-7 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-400 hover:text-emerald-600 flex items-center justify-center transition-colors cursor-pointer">
+                    <i class="fa-solid fa-pen-to-square text-[11px]"></i>
+                  </button>
+                  <button x-show="canDeleteAccount" @click="deleteAccountItem(acc)" title="Hapus Akun" class="w-7 h-7 rounded-lg hover:bg-rose-50 dark:hover:bg-rose-950/50 text-slate-400 hover:text-rose-600 flex items-center justify-center transition-colors cursor-pointer">
+                    <i class="fa-solid fa-trash-can text-[11px]"></i>
+                  </button>
+                </div>
+              </div>
+
+              <!-- Baris Tengah: Saldo Saat Ini (Sejajar & Hemat Ruang Vertikal) -->
+              <div class="mt-3 pt-2.5 border-t border-dashed border-slate-100 dark:border-slate-800/80 flex items-baseline justify-between min-w-0">
+                <span class="text-[10px] sm:text-xs font-medium text-slate-400 dark:text-slate-500">Saldo Saat Ini:</span>
+                <div class="text-base sm:text-xl font-extrabold font-mono-num text-slate-900 dark:text-white truncate"
+                     x-text="formatRupiah(acc.SaldoSekarang)"></div>
+              </div>
+            </div>
+
+            <!-- Baris Bawah: Tombol Aksi Cepat Akun (Kompak & Seimbang) -->
+            <div class="mt-2.5 pt-2.5 border-t border-slate-100 dark:border-slate-800/80 flex items-center justify-between gap-2">
+              <button @click="openTransferModal(acc.AccountID)" class="flex-1 py-1.5 px-2.5 rounded-xl bg-blue-50 dark:bg-blue-950/60 text-blue-600 dark:text-blue-400 hover:bg-blue-100 text-xs font-semibold flex items-center justify-center space-x-1.5 transition-colors cursor-pointer">
+                <i class="fa-solid fa-right-left text-[10px]"></i>
+                <span>Pindah Dana</span>
+              </button>
+              <button @click="filterAccount = acc.AccountID; activeTab = 'transactions'" class="flex-1 py-1.5 px-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-200 text-xs font-semibold flex items-center justify-center transition-colors cursor-pointer">
+                <span>Riwayat Mutasi</span>
+              </button>
+            </div>
+          </div>
+        </template>
+      </div>
+    </div>

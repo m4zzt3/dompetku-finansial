@@ -1,0 +1,119 @@
+  <!-- ================= MODAL: TAMBAH / EDIT DOMPET (MULTI-WALLET) ================= -->
+  <div x-show="showWalletModal" 
+       x-transition:enter="transition ease-out duration-200"
+       x-transition:enter-start="opacity-0"
+       x-transition:enter-end="opacity-100"
+       x-transition:leave="transition ease-in duration-150"
+       x-transition:leave-start="opacity-100"
+       x-transition:leave-end="opacity-0"
+       class="fixed inset-0 z-50 flex items-center justify-center p-4 overflow-y-auto" 
+       style="display: none;">
+    <div class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm" @click="showWalletModal = false"></div>
+    
+    <div class="relative w-full max-w-md bg-white dark:bg-slate-900 rounded-3xl p-6 sm:p-7 shadow-2xl border border-slate-200 dark:border-slate-800 z-10 space-y-4 my-auto max-h-[92vh] overflow-y-auto custom-scrollbar">
+      <!-- Modal Header -->
+      <div class="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-slate-800">
+        <div class="flex items-center space-x-3">
+          <div class="w-10 h-10 rounded-2xl flex items-center justify-center text-white text-base shadow-sm shrink-0 transition-all duration-200"
+               :style="'background-color: ' + (walletForm.Warna || '#059669')">
+            <i class="fa-solid" :class="walletForm.Ikon || 'fa-wallet'"></i>
+          </div>
+          <div>
+            <h3 class="text-lg font-bold text-slate-900 dark:text-white" x-text="walletForm.WalletID ? 'Edit Dompet' : 'Buat Dompet Baru'"></h3>
+            <p class="text-xs text-slate-400">Pembukuan keuangan mandiri & terisolasi</p>
+          </div>
+        </div>
+        <button @click="showWalletModal = false" class="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 cursor-pointer">
+          <i class="fa-solid fa-xmark text-lg"></i>
+        </button>
+      </div>
+
+      <form @submit.prevent="submitWallet()" class="space-y-4">
+        <!-- Nama Dompet -->
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1.5">Nama Dompet / Buku Kas</label>
+          <input type="text" x-model="walletForm.NamaDompet" placeholder="Misal: Bisnis Toko, Tabungan Keluarga, Dompet Proyek" required
+                 class="w-full px-4 py-2.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500">
+        </div>
+
+        <!-- Deskripsi -->
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1.5">Keterangan / Deskripsi Singkat</label>
+          <input type="text" x-model="walletForm.Deskripsi" placeholder="Misal: Operasional harian toko kelontong"
+                 class="w-full px-4 py-2.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-sm focus:outline-none">
+        </div>
+
+        <!-- Pilihan Ikon -->
+        <div>
+          <div class="flex items-center justify-between mb-1.5">
+            <label class="block text-xs font-semibold text-slate-600 dark:text-slate-300">Pilih Ikon Dompet</label>
+            <div class="flex items-center space-x-1 text-[11px] text-slate-400">
+              <span>Ikon terpilih:</span>
+              <i class="fa-solid ml-1 font-bold" :class="walletForm.Ikon || 'fa-wallet'" :style="'color: ' + (walletForm.Warna || '#059669')"></i>
+            </div>
+          </div>
+          <div class="grid grid-cols-6 sm:grid-cols-8 gap-2 p-2 rounded-2xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200/60 dark:border-slate-800/60 max-h-36 overflow-y-auto custom-scrollbar">
+            <template x-for="icon in availableWalletIcons" :key="icon">
+              <button type="button" @click="walletForm.Ikon = icon"
+                      class="w-9 h-9 rounded-xl flex items-center justify-center text-sm transition-all cursor-pointer"
+                      :style="walletForm.Ikon === icon ? ('background-color: ' + (walletForm.Warna || '#059669')) : ''"
+                      :class="walletForm.Ikon === icon ? 'text-white shadow-md scale-105' : 'text-slate-500 hover:bg-slate-200 dark:hover:bg-slate-700'">
+                <i class="fa-solid" :class="icon"></i>
+              </button>
+            </template>
+          </div>
+        </div>
+
+        <!-- Pilihan Warna -->
+        <div>
+          <div class="flex items-center justify-between mb-1.5">
+            <label class="block text-xs font-semibold text-slate-600 dark:text-slate-300">Pilih Warna Badge Dompet</label>
+            <div class="flex items-center space-x-1.5 text-[11px] text-slate-400">
+              <span>Warna:</span>
+              <span class="w-3.5 h-3.5 rounded-full inline-block ring-1 ring-slate-300 dark:ring-slate-600 shadow-xs" :style="'background-color: ' + (walletForm.Warna || '#059669')"></span>
+            </div>
+          </div>
+          <div class="flex flex-wrap gap-2.5 p-2 rounded-2xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200/60 dark:border-slate-800/60">
+            <template x-for="color in availableWalletColors" :key="color">
+              <button type="button" @click="walletForm.Warna = color"
+                      class="w-7 h-7 rounded-full transition-all cursor-pointer flex items-center justify-center"
+                      :style="`background-color: ${color}`"
+                      :class="walletForm.Warna === color ? 'ring-2 ring-offset-2 ring-slate-900 dark:ring-white scale-110 shadow-sm' : 'hover:scale-105'">
+                <i x-show="walletForm.Warna === color" class="fa-solid fa-check text-white text-[10px]"></i>
+              </button>
+            </template>
+          </div>
+        </div>
+
+        <!-- Checkbox Template Default (Hanya Saat Buat Baru) -->
+        <template x-if="!walletForm.WalletID">
+          <div class="p-3 rounded-2xl bg-emerald-50/70 dark:bg-emerald-950/40 border border-emerald-500/20 flex items-start space-x-3">
+            <input type="checkbox" id="initDefaultsCheckbox" x-model="walletForm.initDefaults" class="mt-0.5 rounded text-emerald-600 focus:ring-emerald-500">
+            <label for="initDefaultsCheckbox" class="text-xs text-slate-700 dark:text-slate-300 cursor-pointer">
+              <span class="font-bold block">Inisialisasi Akun & Kategori Awal</span>
+              <span class="text-slate-500 dark:text-slate-400 text-[11px]">Otomatis buatkan rekening Kas Tunai, Bank, dan kategori operasional agar dompet langsung siap mencatat transaksi.</span>
+            </label>
+          </div>
+        </template>
+
+        <!-- Action Buttons -->
+        <div class="flex items-center space-x-3 pt-3 border-t border-slate-100 dark:border-slate-800">
+          <button type="button" @click="showWalletModal = false"
+                  class="flex-1 py-3 rounded-xl border border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-300 text-sm font-semibold hover:bg-slate-100 dark:hover:bg-slate-800 active:scale-95 transition-all cursor-pointer">
+            Batal
+          </button>
+          <button type="submit" :disabled="isLoading"
+                  class="group btn-save-animated flex-1 py-3 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-700 hover:to-teal-700 text-white text-sm font-bold shadow-md shadow-emerald-500/25 active:scale-95 transition-all flex items-center justify-center space-x-2 cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed">
+            <span x-show="!isLoading" class="flex items-center space-x-2">
+              <i class="fa-solid fa-floppy-disk btn-icon text-xs"></i>
+              <span x-text="walletForm.WalletID ? 'Simpan Perubahan' : 'Simpan Dompet'"></span>
+            </span>
+            <span x-show="isLoading" class="flex items-center space-x-2">
+              <i class="fa-solid fa-circle-notch fa-spin text-sm"></i>
+              <span>Menyimpan Dompet...</span>
+            </span>
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>

@@ -1,0 +1,81 @@
+  <!-- ================= MODAL PILIH BULAN & TAHUN ================= -->
+  <div x-show="showMonthPickerModal" 
+       x-transition:enter="transition ease-out duration-200"
+       x-transition:enter-start="opacity-0"
+       x-transition:enter-end="opacity-100"
+       x-transition:leave="transition ease-in duration-150"
+       x-transition:leave-start="opacity-100"
+       x-transition:leave-end="opacity-0"
+       class="fixed inset-0 z-50 flex items-center justify-center p-4 overflow-y-auto" 
+       style="display: none;">
+    <div class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm" @click="showMonthPickerModal = false"></div>
+    
+    <div class="relative w-full max-w-sm rounded-3xl glass-card p-6 shadow-2xl border border-slate-200/90 dark:border-slate-800/90 z-10 space-y-5">
+      <!-- Header Modal -->
+      <div class="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-slate-800/80">
+        <div class="flex items-center space-x-2.5">
+          <div class="w-9 h-9 rounded-xl bg-emerald-100 dark:bg-emerald-950/70 text-emerald-600 dark:text-emerald-400 flex items-center justify-center text-sm shadow-xs">
+            <i class="fa-regular fa-calendar-days"></i>
+          </div>
+          <div>
+            <h3 class="font-extrabold text-base text-slate-900 dark:text-white">Pilih Periode</h3>
+            <p class="text-xs text-slate-400">Filter transaksi & laporan</p>
+          </div>
+        </div>
+        <button @click="showMonthPickerModal = false" class="w-8 h-8 rounded-lg text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 flex items-center justify-center transition-colors">
+          <i class="fa-solid fa-xmark text-sm"></i>
+        </button>
+      </div>
+
+      <!-- Year Selector Row -->
+      <div class="flex items-center justify-between bg-slate-50 dark:bg-slate-800/60 rounded-2xl p-2 border border-slate-200/60 dark:border-slate-800/60">
+        <button type="button" @click="tempPickerYear--" 
+                id="btn-picker-prev-year"
+                class="w-8 h-8 rounded-xl flex items-center justify-center text-slate-600 dark:text-slate-300 hover:bg-white dark:hover:bg-slate-700 shadow-xs transition-all active:scale-95">
+          <i class="fa-solid fa-chevron-left text-xs"></i>
+        </button>
+        <span class="text-base font-extrabold font-mono-num text-slate-900 dark:text-white" x-text="tempPickerYear"></span>
+        <button type="button" @click="tempPickerYear++" 
+                id="btn-picker-next-year"
+                class="w-8 h-8 rounded-xl flex items-center justify-center text-slate-600 dark:text-slate-300 hover:bg-white dark:hover:bg-slate-700 shadow-xs transition-all active:scale-95">
+          <i class="fa-solid fa-chevron-right text-xs"></i>
+        </button>
+      </div>
+
+      <!-- 12 Months Grid -->
+      <div class="grid grid-cols-3 gap-2">
+        <template x-for="(mName, idx) in monthNamesShort" :key="idx">
+          <button type="button" 
+                  @click="setMonth(idx, tempPickerYear)"
+                  class="py-2.5 px-2 rounded-2xl text-xs font-bold transition-all relative flex flex-col items-center justify-center cursor-pointer"
+                  :class="(!isAllPeriod && selectedMonth === idx && selectedYear === tempPickerYear) ? 'bg-emerald-600 text-white shadow-md shadow-emerald-600/30 font-extrabold' : 'bg-slate-50 dark:bg-slate-800/40 text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 border border-slate-200/40 dark:border-slate-800/40'">
+            <span x-text="mName"></span>
+            <!-- Dot penanda bulan saat ini -->
+            <span x-show="new Date().getMonth() === idx && new Date().getFullYear() === tempPickerYear"
+                  class="w-1.5 h-1.5 rounded-full mt-0.5"
+                  :class="(!isAllPeriod && selectedMonth === idx && selectedYear === tempPickerYear) ? 'bg-white' : 'bg-emerald-500'"></span>
+          </button>
+        </template>
+      </div>
+
+      <!-- Quick Option Buttons -->
+      <div class="pt-2 border-t border-slate-100 dark:border-slate-800/80 space-y-2">
+        <button type="button" @click="setThisMonth()"
+                id="btn-picker-this-month"
+                class="w-full py-2.5 px-4 rounded-xl text-xs font-bold flex items-center justify-center space-x-2 transition-all cursor-pointer"
+                :class="isCurrentMonthSelected ? 'bg-emerald-100 dark:bg-emerald-950/70 text-emerald-700 dark:text-emerald-300' : 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700'">
+          <i class="fa-solid fa-calendar-check text-xs"></i>
+          <span>Bulan Ini (Sekarang)</span>
+        </button>
+
+        <button type="button" @click="toggleAllPeriod()"
+                id="btn-picker-all-period"
+                class="w-full py-2.5 px-4 rounded-xl text-xs font-bold flex items-center justify-center space-x-2 transition-all cursor-pointer"
+                :class="isAllPeriod ? 'bg-emerald-600 text-white shadow-md shadow-emerald-600/20' : 'border border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-slate-800'">
+          <i class="fa-solid fa-infinity text-xs"></i>
+          <span>Tampilkan Semua Waktu (Tanpa Filter)</span>
+        </button>
+      </div>
+
+    </div>
+  </div>

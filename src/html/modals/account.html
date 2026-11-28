@@ -1,0 +1,131 @@
+  <!-- ================= MODAL: TAMBAH / EDIT AKUN ================= -->
+  <div x-show="showAccountModal" 
+       x-transition:enter="transition ease-out duration-200"
+       x-transition:enter-start="opacity-0"
+       x-transition:enter-end="opacity-100"
+       x-transition:leave="transition ease-in duration-150"
+       x-transition:leave-start="opacity-100"
+       x-transition:leave-end="opacity-0"
+       class="fixed inset-0 z-50 flex items-center justify-center p-4 overflow-y-auto" 
+       style="display: none;">
+    <div class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm" @click="showAccountModal = false"></div>
+    
+    <div class="relative w-full max-w-md bg-white dark:bg-slate-900 rounded-3xl p-6 sm:p-7 shadow-2xl border border-slate-200 dark:border-slate-800 z-10 space-y-4 my-auto max-h-[92vh] overflow-y-auto custom-scrollbar">
+      
+      <!-- Modal Header -->
+      <div class="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-slate-800">
+        <div class="flex items-center space-x-3">
+          <div class="w-11 h-11 rounded-2xl flex items-center justify-center text-white text-base shadow-sm shrink-0 transition-all duration-200"
+               :style="'background-color: ' + (accountForm.Warna || '#059669')">
+            <i class="fa-solid" :class="accountForm.Ikon || 'fa-building-columns'"></i>
+          </div>
+          <div>
+            <h3 class="text-lg font-bold text-slate-900 dark:text-white" x-text="accountForm.AccountID ? 'Edit Akun' : 'Tambah Akun Baru'"></h3>
+            <p class="text-xs text-slate-400">Atur rekening bank, tunai, atau e-wallet</p>
+          </div>
+        </div>
+        <button @click="showAccountModal = false" class="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 cursor-pointer">
+          <i class="fa-solid fa-xmark text-lg"></i>
+        </button>
+      </div>
+
+      <form @submit.prevent="submitAccount()" class="space-y-4">
+        <!-- Nama Akun -->
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1.5">Nama Akun / Rekening</label>
+          <input type="text" x-model="accountForm.NamaAkun" placeholder="Misal: Dompet Tunai, BCA, Bank Mandiri, GoPay" required
+                 class="w-full px-4 py-2.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500">
+        </div>
+
+        <!-- Tipe Akun & Saldo Awal -->
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1.5">Tipe Akun</label>
+            <select x-model="accountForm.TipeAkun" @change="onAccountTypeChange()"
+                    class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500 cursor-pointer">
+              <option value="BANK">🏛️ Rekening Bank</option>
+              <option value="TUNAI">💵 Tunai / Cash</option>
+              <option value="EWALLET">📱 E-Wallet</option>
+              <option value="INVESTASI">📈 Investasi / Tabungan</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1.5">Saldo Awal (Rp)</label>
+            <input type="number" x-model.number="accountForm.SaldoAwal" placeholder="0" min="0"
+                   class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-sm font-mono-num focus:outline-none focus:ring-2 focus:ring-emerald-500">
+            <p x-show="accountForm.AccountID" class="text-[10px] text-amber-600 dark:text-amber-400 font-medium mt-1">
+              *Perubahan saldo awal otomatis memperbarui saldo akun saat ini.
+            </p>
+          </div>
+        </div>
+
+        <!-- Nomor Rekening / Keterangan -->
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1.5">Nomor Rekening / Keterangan</label>
+          <input type="text" x-model="accountForm.NomorAkun" placeholder="Nomor akun atau catatan singkat..."
+                 class="w-full px-4 py-2.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-sm focus:outline-none">
+        </div>
+
+        <!-- Pilihan Ikon Akun -->
+        <div>
+          <div class="flex items-center justify-between mb-1.5">
+            <label class="block text-xs font-semibold text-slate-600 dark:text-slate-300">Pilih Ikon Akun</label>
+            <div class="flex items-center space-x-1 text-[11px] text-slate-400">
+              <span>Ikon terpilih:</span>
+              <i class="fa-solid ml-1 font-bold" :class="accountForm.Ikon || 'fa-building-columns'" :style="'color: ' + (accountForm.Warna || '#059669')"></i>
+            </div>
+          </div>
+          <div class="grid grid-cols-6 sm:grid-cols-8 gap-2 p-2 rounded-2xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200/60 dark:border-slate-800/60 max-h-36 overflow-y-auto custom-scrollbar">
+            <template x-for="icon in availableAccountIcons" :key="icon">
+              <button type="button" @click="accountForm.Ikon = icon"
+                      class="w-9 h-9 rounded-xl flex items-center justify-center text-sm transition-all cursor-pointer"
+                      :style="accountForm.Ikon === icon ? ('background-color: ' + (accountForm.Warna || '#059669')) : ''"
+                      :class="accountForm.Ikon === icon ? 'text-white shadow-md scale-105' : 'text-slate-500 hover:bg-slate-200 dark:hover:bg-slate-700'">
+                <i class="fa-solid" :class="icon"></i>
+              </button>
+            </template>
+          </div>
+        </div>
+
+        <!-- Pilihan Warna Badge -->
+        <div>
+          <div class="flex items-center justify-between mb-1.5">
+            <label class="block text-xs font-semibold text-slate-600 dark:text-slate-300">Pilih Warna Badge</label>
+            <div class="flex items-center space-x-1.5 text-[11px] text-slate-400">
+              <span>Warna:</span>
+              <span class="w-3.5 h-3.5 rounded-full inline-block ring-1 ring-slate-300 dark:ring-slate-600 shadow-xs" :style="'background-color: ' + (accountForm.Warna || '#059669')"></span>
+            </div>
+          </div>
+          <div class="flex flex-wrap gap-2.5 p-2 rounded-2xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200/60 dark:border-slate-800/60">
+            <template x-for="color in availableAccountColors" :key="color">
+              <button type="button" @click="accountForm.Warna = color"
+                      class="w-7 h-7 rounded-full transition-all cursor-pointer flex items-center justify-center"
+                      :style="`background-color: ${color}`"
+                      :class="accountForm.Warna === color ? 'ring-2 ring-offset-2 ring-slate-900 dark:ring-white scale-110 shadow-sm' : 'hover:scale-105'">
+                <i x-show="accountForm.Warna === color" class="fa-solid fa-check text-white text-[10px]"></i>
+              </button>
+            </template>
+          </div>
+        </div>
+
+        <!-- Action Buttons -->
+        <div class="flex items-center space-x-3 pt-3 border-t border-slate-100 dark:border-slate-800">
+          <button type="button" @click="showAccountModal = false"
+                  class="flex-1 py-3 rounded-xl border border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-300 text-sm font-semibold hover:bg-slate-100 dark:hover:bg-slate-800 active:scale-95 transition-all cursor-pointer">
+            Batal
+          </button>
+          <button type="submit" :disabled="isLoading"
+                  class="group btn-save-animated flex-1 py-3 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-700 hover:to-teal-700 text-white text-sm font-bold shadow-md shadow-emerald-500/25 active:scale-95 transition-all flex items-center justify-center space-x-2 cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed">
+            <span x-show="!isLoading" class="flex items-center space-x-2">
+              <i class="fa-solid fa-floppy-disk btn-icon text-xs"></i>
+              <span x-text="accountForm.AccountID ? 'Simpan Perubahan' : 'Simpan Akun'"></span>
+            </span>
+            <span x-show="isLoading" class="flex items-center space-x-2">
+              <i class="fa-solid fa-circle-notch fa-spin text-sm"></i>
+              <span>Menyimpan Akun...</span>
+            </span>
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>

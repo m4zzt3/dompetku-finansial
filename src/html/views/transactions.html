@@ -1,0 +1,190 @@
+    <!-- ================= TRANSACTIONS / MUTASI TAB ================= -->
+    <div x-show="activeTab === 'transactions'" x-transition class="space-y-6 min-w-0 max-w-full">
+      
+      <!-- Banner Mode Arsip Aktif -->
+      <div x-show="selectedArchiveYear" 
+           x-transition 
+           class="rounded-2xl p-4 bg-gradient-to-r from-amber-500/15 via-amber-500/10 to-transparent border border-amber-500/30 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 shadow-xs">
+        <div class="flex items-center space-x-3">
+          <div class="w-10 h-10 rounded-xl bg-amber-500/20 text-amber-600 dark:text-amber-400 flex items-center justify-center text-lg shrink-0">
+            <i class="fa-solid fa-box-archive"></i>
+          </div>
+          <div>
+            <h4 class="text-sm font-bold text-slate-900 dark:text-white flex items-center space-x-2">
+              <span>Menampilkan Arsip Mutasi Tahun <span x-text="selectedArchiveYear"></span></span>
+              <span class="px-2 py-0.5 rounded-full bg-amber-100 dark:bg-amber-950/60 text-amber-700 dark:text-amber-300 text-[10px] font-extrabold uppercase">Read-Only</span>
+            </h4>
+            <p class="text-xs text-slate-500 dark:text-slate-400">Data tersimpan di tab spreadsheet <code class="font-mono text-amber-600 dark:text-amber-400 font-semibold" x-text="'Archive_Transactions_' + selectedArchiveYear"></code></p>
+          </div>
+        </div>
+        <div class="flex items-center space-x-2 shrink-0">
+          <button @click="downloadArchiveCSV(selectedArchiveYear)" class="px-3 py-1.5 rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-700 text-xs font-semibold flex items-center space-x-1.5 cursor-pointer">
+            <i class="fa-solid fa-file-excel text-emerald-600"></i>
+            <span>Unduh CSV</span>
+          </button>
+          <button @click="selectArchiveYear(null)" class="px-3 py-1.5 rounded-xl bg-slate-900 dark:bg-white text-white dark:text-slate-900 hover:opacity-90 text-xs font-bold flex items-center space-x-1.5 cursor-pointer shadow-xs">
+            <i class="fa-solid fa-arrow-left text-[10px]"></i>
+            <span>Kembali ke Data Aktif</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Filter Bar -->
+      <div class="glass-card rounded-2xl p-4 sm:p-5 border border-slate-200/80 dark:border-slate-800/80 space-y-4 min-w-0 max-w-full">
+        <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4 min-w-0">
+          
+          <!-- Search Input -->
+          <div class="relative flex-1 min-w-0">
+            <i class="fa-solid fa-magnifying-glass absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-sm"></i>
+            <input type="text" x-model="searchQuery" placeholder="Cari transaksi, pindah dana, catatan..."
+                   class="w-full pl-10 pr-4 py-2.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500">
+          </div>
+
+          <!-- Filter Dropdowns -->
+          <div class="flex flex-wrap items-center gap-2 min-w-0">
+            <!-- Filter Mode Data: Aktif vs Arsip -->
+            <select :value="selectedArchiveYear || ''" 
+                    @change="selectArchiveYear($event.target.value)"
+                    class="px-3 py-2 rounded-xl border text-xs font-bold focus:outline-none transition-all cursor-pointer truncate max-w-full"
+                    :class="selectedArchiveYear ? 'border-amber-400 bg-amber-50 dark:bg-amber-950/50 text-amber-700 dark:text-amber-300 ring-2 ring-amber-400/30' : 'border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300'">
+              <option value="">📁 Data Aktif (Sheet Utama)</option>
+              <template x-for="y in archiveYears" :key="y">
+                <option :value="y" x-text="'📦 Arsip Tahun ' + y"></option>
+              </template>
+            </select>
+
+            <!-- Filter Akun -->
+            <select x-model="filterAccount" class="px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-xs font-semibold focus:outline-none truncate max-w-[150px] sm:max-w-none">
+              <option value="">Semua Akun</option>
+              <template x-for="a in accounts" :key="a.AccountID">
+                <option :value="a.AccountID" x-text="a.NamaAkun"></option>
+              </template>
+            </select>
+
+            <!-- Filter Kategori -->
+            <select x-model="filterCategory" class="px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-xs font-semibold focus:outline-none truncate max-w-[150px] sm:max-w-none">
+              <option value="">Semua Kategori</option>
+              <template x-for="c in categories" :key="c.CategoryID">
+                <option :value="c.CategoryID" x-text="c.NamaKategori"></option>
+              </template>
+            </select>
+
+            <!-- Reset Button -->
+            <button x-show="filterAccount || filterCategory || searchQuery || filterType || selectedArchiveYear" 
+                    @click="filterAccount = ''; filterCategory = ''; searchQuery = ''; filterType = ''; selectArchiveYear(null)"
+                    class="px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs text-slate-600 dark:text-slate-300 font-medium hover:bg-slate-200">
+              Reset
+            </button>
+          </div>
+
+        </div>
+
+        <!-- Filter Segmented Tabs: Semua, Pemasukan, Pengeluaran, Pindah Dana -->
+        <div class="flex items-center space-x-1.5 border-t border-slate-100 dark:border-slate-800/80 pt-3 overflow-x-auto no-scrollbar min-w-0">
+          <button @click="filterType = ''"
+                  class="px-3 py-1.5 rounded-lg text-xs font-bold transition-all shrink-0 cursor-pointer"
+                  :class="filterType === '' ? 'bg-slate-900 text-white dark:bg-white dark:text-slate-900' : 'text-slate-500 hover:text-slate-900 dark:hover:text-white'">
+            Semua (<span x-text="periodHistoryCount"></span>)
+          </button>
+          <button @click="filterType = 'PEMASUKAN'"
+                  class="px-3 py-1.5 rounded-lg text-xs font-bold transition-all flex items-center space-x-1.5 shrink-0 cursor-pointer"
+                  :class="filterType === 'PEMASUKAN' ? 'bg-emerald-600 text-white shadow-sm' : 'text-slate-500 hover:text-emerald-600'">
+            <i class="fa-solid fa-arrow-down text-[10px]"></i>
+            <span>Uang Masuk</span>
+          </button>
+          <button @click="filterType = 'PENGELUARAN'"
+                  class="px-3 py-1.5 rounded-lg text-xs font-bold transition-all flex items-center space-x-1.5 shrink-0 cursor-pointer"
+                  :class="filterType === 'PENGELUARAN' ? 'bg-rose-600 text-white shadow-sm' : 'text-slate-500 hover:text-rose-600'">
+            <i class="fa-solid fa-arrow-up text-[10px]"></i>
+            <span>Uang Keluar</span>
+          </button>
+          <button @click="filterType = 'PINDAH_DANA'"
+                  class="px-3 py-1.5 rounded-lg text-xs font-bold transition-all flex items-center space-x-1.5 shrink-0 cursor-pointer"
+                  :class="filterType === 'PINDAH_DANA' ? 'bg-blue-600 text-white shadow-sm' : 'text-slate-500 hover:text-blue-600'">
+            <i class="fa-solid fa-arrow-right-arrow-left text-[10px]"></i>
+            <span>Pindah Dana (<span x-text="periodTransferCount"></span>)</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Timeline List -->
+      <div class="rounded-3xl glass-card border border-slate-200/80 dark:border-slate-800/80 overflow-hidden divide-y divide-slate-100 dark:divide-slate-800/80 min-w-0">
+        <template x-if="filteredHistory.length === 0">
+          <div class="p-12 text-center text-slate-400">
+            <i class="fa-solid fa-calendar-xmark text-4xl mb-3 text-slate-300 dark:text-slate-600"></i>
+            <p class="text-sm font-semibold text-slate-600 dark:text-slate-300">Tidak ada riwayat mutasi pada periode ini</p>
+            <p class="text-xs text-slate-400 mt-1" x-text="'Periode: ' + selectedPeriodLabel"></p>
+            <div class="mt-4 flex flex-wrap items-center justify-center gap-2">
+              <button @click="setThisMonth()" x-show="!isCurrentMonthSelected && !isAllPeriod" class="px-3 py-1.5 rounded-xl bg-emerald-50 dark:bg-emerald-950/60 text-emerald-600 dark:text-emerald-400 text-xs font-bold hover:bg-emerald-100">
+                Ke Bulan Ini
+              </button>
+              <button @click="toggleAllPeriod()" x-show="!isAllPeriod" class="px-3 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 text-xs font-bold hover:bg-slate-200">
+                Lihat Semua Waktu
+              </button>
+              <button @click="filterAccount = ''; filterCategory = ''; searchQuery = ''; filterType = ''" x-show="filterAccount || filterCategory || searchQuery || filterType" class="px-3 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 text-xs font-bold hover:bg-slate-200">
+                Reset Filter Lain
+              </button>
+            </div>
+          </div>
+        </template>
+
+        <template x-for="item in filteredHistory" :key="item.id">
+          <div class="p-3 sm:p-4 flex items-center justify-between gap-2.5 sm:gap-3 hover:bg-slate-50/70 dark:hover:bg-slate-900/40 transition-colors cursor-pointer group min-w-0"
+               @click="openDetailModal(item)">
+            
+            <div class="flex items-center space-x-2.5 sm:space-x-3.5 min-w-0 flex-1">
+              <!-- Icon Badge -->
+              <div class="w-9 h-9 sm:w-11 sm:h-11 rounded-2xl flex items-center justify-center shrink-0 shadow-sm"
+                   :class="{
+                     'bg-emerald-100 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-400': item.tipe === 'PEMASUKAN',
+                     'bg-rose-100 text-rose-700 dark:bg-rose-950/60 dark:text-rose-400': item.tipe === 'PENGELUARAN',
+                     'bg-blue-100 text-blue-700 dark:bg-blue-950/60 dark:text-blue-400': item.tipe === 'PINDAH_DANA'
+                   }">
+                <i class="fa-solid text-xs sm:text-base" :class="item.categoryIcon"></i>
+              </div>
+
+              <!-- Content -->
+              <div class="min-w-0 flex-1">
+                <h4 class="text-xs sm:text-sm font-bold text-slate-900 dark:text-white truncate group-hover:text-emerald-600 dark:group-hover:text-emerald-400 transition-colors"
+                    x-text="item.deskripsi"></h4>
+                <div class="flex items-center gap-1.5 text-[10.5px] sm:text-xs text-slate-400 dark:text-slate-500 mt-0.5 min-w-0">
+                  <span class="shrink-0 font-mono text-[10px] sm:text-[11px]" x-text="formatDateDisplay(item.tanggal)"></span>
+                  <span class="shrink-0 text-slate-300 dark:text-slate-600">•</span>
+                  <span class="font-medium text-slate-600 dark:text-slate-300 truncate min-w-0 flex-1 block" x-text="item.accountName"></span>
+                </div>
+
+                <!-- Biaya admin badge jika transfer -->
+                <template x-if="item.biayaAdmin > 0">
+                  <div class="mt-1 flex items-center">
+                    <span class="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-semibold bg-amber-50 dark:bg-amber-950/50 text-amber-600 dark:text-amber-400 border border-amber-200/60 dark:border-amber-900/40">
+                      <i class="fa-solid fa-receipt mr-1 text-[9px]"></i>
+                      Biaya Admin: <span class="ml-1 font-mono-num font-bold" x-text="formatRupiah(item.biayaAdmin)"></span>
+                    </span>
+                  </div>
+                </template>
+              </div>
+            </div>
+
+            <!-- Nominal & Chevron -->
+            <div class="shrink-0 flex items-center space-x-1.5 sm:space-x-2 text-right pl-1">
+              <div class="text-right">
+                <div class="text-xs sm:text-sm font-extrabold font-mono-num whitespace-nowrap leading-tight flex items-center justify-end space-x-0.5 sm:space-x-1"
+                     :class="{
+                       'text-emerald-600 dark:text-emerald-400': item.tipe === 'PEMASUKAN',
+                       'text-rose-600 dark:text-rose-400': item.tipe === 'PENGELUARAN',
+                       'text-blue-600 dark:text-blue-400': item.tipe === 'PINDAH_DANA'
+                     }">
+                  <i class="fa-solid text-[9px] sm:text-[10px]" :class="item.tipe === 'PEMASUKAN' ? 'fa-arrow-down' : (item.tipe === 'PENGELUARAN' ? 'fa-arrow-up' : 'fa-arrow-right-arrow-left')"></i>
+                  <span><span x-text="item.tipe === 'PEMASUKAN' ? '+ ' : (item.tipe === 'PENGELUARAN' ? '- ' : '')"></span><span x-text="formatRupiah(item.nominal)"></span></span>
+                </div>
+                <div class="text-[9px] sm:text-[10px] uppercase font-bold tracking-wider mt-0.5 text-slate-400 dark:text-slate-500 whitespace-nowrap truncate max-w-[95px] sm:max-w-none ml-auto"
+                     x-text="item.categoryName"></div>
+              </div>
+              <i class="fa-solid fa-chevron-right text-[10px] text-slate-300 dark:text-slate-600 group-hover:text-emerald-500 dark:group-hover:text-emerald-400 transition-colors shrink-0"></i>
+            </div>
+
+          </div>
+        </template>
+      </div>
+
+    </div>

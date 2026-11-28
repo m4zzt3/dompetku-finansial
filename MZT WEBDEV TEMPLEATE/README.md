@@ -1,6 +1,6 @@
 # Mazte Projek Skill (V2.0)
 
-Paket portabel untuk men-generate project web app lengkap dari ide/permintaan singkat hingga siap deploy, mengikuti blueprint **Google Apps Script + Google Sheets + Alpine.js + Tailwind CSS + Firebase Hosting / Vercel** (referensi: Landing Page Ceisya Shop & Gudang Farmasi).
+Paket portabel untuk men-generate project web app lengkap dari ide/permintaan singkat hingga siap deploy, mengikuti blueprint modular **Google Apps Script + Google Sheets + Modular `src/` (Alpine.js + Tailwind CSS v3 + SPA Clean URL Router) + Firebase Hosting / Vercel** (referensi: DompetKu, Gudang Farmasi & Ceisya Shop).
 
 Kompatibel dengan **Google Antigravity CLI**, **OpenCode**, dan AI Coding Assistant lainnya.
 
@@ -50,7 +50,7 @@ flowchart LR
 ```
 
 1. **Langkah 1 (`generate-prd`)**: Saat user meminta *"buatkan saya web landing page"*, *"buatkan web kasir percetakan"*, dsb., skill ini otomatis membedah jenis bisnis, menentukan role, menu, fitur, relasi data, struktur Google Sheets, dan aturan bisnis, lalu menyimpannya ke `prd.md`.
-2. **Langkah 2 (`scaffold-project`)**: Membaca `prd.md` dan membuat seluruh file kode: `Code.gs` (Google Apps Script), `Index.html`, `JavaScript.html`, `Stylesheet.html`, `build.js`, dan `AGENTS.md`.
+2. **Langkah 2 (`scaffold-project`)**: Membaca `prd.md` dan membuat seluruh file kode secara modular: `Code.gs` (Google Apps Script), `src/html/` (`index.html`, `partials/`, `views/`, `modals/`), `src/styles/` (CSS per concern), `src/js/` (modul JS per domain + `router.js` + `app.js`), `build.js` (auto-discovery → root GAS bundles & `dist/`), dan `AGENTS.md`.
 3. **Langkah 3 (`generate-assets`)**: Membaca nama app & palet warna dari `prd.md`, menghasilkan favicon, logo, dan ikon PWA (SVG & PNG).
 4. **Langkah 4 (`ui-ux-pro-max`)**: Memastikan hierarki desain, warna Tailwind, dan styling antarmuka sesuai standar UX modern.
 

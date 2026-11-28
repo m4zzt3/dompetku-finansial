@@ -1,0 +1,187 @@
+  <!-- ================= MODAL: TAMBAH / EDIT PENGGUNA (SUPERADMIN) ================= -->
+  <div x-show="showUserModal" 
+       x-transition:enter="transition ease-out duration-200"
+       x-transition:enter-start="opacity-0"
+       x-transition:enter-end="opacity-100"
+       x-transition:leave="transition ease-in duration-150"
+       x-transition:leave-start="opacity-100"
+       x-transition:leave-end="opacity-0"
+       class="fixed inset-0 z-50 flex items-center justify-center p-4 overflow-y-auto" 
+       style="display: none;">
+    <div class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm" @click="showUserModal = false"></div>
+    
+    <div class="relative w-full max-w-lg bg-white dark:bg-slate-900 rounded-3xl p-6 sm:p-8 shadow-2xl border border-slate-200 dark:border-slate-800 z-10 space-y-5">
+      <!-- Modal Header -->
+      <div class="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-slate-800">
+        <div class="flex items-center space-x-3">
+          <div class="w-10 h-10 rounded-2xl bg-gradient-to-tr from-purple-600 to-indigo-600 text-white flex items-center justify-center text-base shadow-sm shrink-0">
+            <i class="fa-solid fa-user-gear"></i>
+          </div>
+          <div>
+            <h3 class="text-lg font-bold text-slate-900 dark:text-white" x-text="userForm.UserID ? 'Edit Pengguna' : 'Tambah Pengguna Baru'"></h3>
+            <p class="text-xs text-slate-400">Atur kredensial, peran, dan akses multi-dompet</p>
+          </div>
+        </div>
+        <button @click="showUserModal = false" class="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 cursor-pointer">
+          <i class="fa-solid fa-xmark text-lg"></i>
+        </button>
+      </div>
+
+      <form @submit.prevent="submitUser()" class="space-y-4">
+        
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <!-- Username -->
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1.5">Username (Unik)</label>
+            <input type="text" x-model="userForm.Username" placeholder="contoh: kasir_toko" required
+                   :disabled="userForm.UserID === 'USR-1'"
+                   class="w-full px-4 py-2.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-sm focus:outline-none focus:ring-2 focus:ring-purple-500">
+          </div>
+
+          <!-- Nama Lengkap -->
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1.5">Nama Lengkap</label>
+            <input type="text" x-model="userForm.FullName" placeholder="Nama jelas pengguna" required
+                   class="w-full px-4 py-2.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-sm focus:outline-none focus:ring-2 focus:ring-purple-500">
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <!-- Password -->
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1.5">
+              Password <span x-show="userForm.UserID" class="text-[10px] text-slate-400 font-normal">(Kosongkan jika tidak ubah)</span>
+            </label>
+            <input type="password" x-model="userForm.Password" :placeholder="userForm.UserID ? '••••••••' : 'Password baru'"
+                   :required="!userForm.UserID"
+                   class="w-full px-4 py-2.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-sm focus:outline-none focus:ring-2 focus:ring-purple-500">
+          </div>
+
+          <!-- PIN Keamanan -->
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1.5">PIN Keamanan (6 Digit)</label>
+            <input type="text" maxlength="6" x-model="userForm.Pin" placeholder="123456"
+                   class="w-full px-4 py-2.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-sm font-mono-num focus:outline-none focus:ring-2 focus:ring-purple-500">
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <!-- Role / Peran -->
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1.5">Peran / Hak Akses</label>
+            <select x-model="userForm.Role"
+                    @change="if (userForm.Role === 'superadmin') setAuthMode('all')"
+                    :disabled="userForm.UserID === 'USR-1'"
+                    class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-sm focus:outline-none focus:ring-2 focus:ring-purple-500">
+              <option value="superadmin">👑 Super Administrator (Akses Penuh)</option>
+              <option value="admin">🛡️ Admin Dompet (Kelola Akun & Anggaran)</option>
+              <option value="user">👤 User Biasa (Input Transaksi)</option>
+            </select>
+          </div>
+
+          <!-- Status Akun -->
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1.5">Status Akun</label>
+            <select x-model="userForm.IsActive"
+                    :disabled="userForm.UserID === currentUser.UserID"
+                    class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-sm focus:outline-none">
+              <option value="TRUE">Aktif (Dapat Login)</option>
+              <option value="FALSE">Nonaktif (Diblokir)</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- Penugasan Akses Dompet -->
+        <div>
+          <div class="flex items-center justify-between mb-1.5">
+            <label class="block text-xs font-semibold text-slate-600 dark:text-slate-300">
+              Otorisasi Akses Dompet
+            </label>
+            <span x-show="userForm.authMode === 'custom' && userForm.Role !== 'superadmin'" 
+                  class="text-[11px] font-bold text-purple-600 dark:text-purple-400"
+                  x-text="(userForm.AssignedWallets.filter(id => id !== '*').length) + ' dompet dipilih'"></span>
+          </div>
+
+          <!-- Jika Peran Superadmin: Otomatis Akses Penuh ke Semua Dompet -->
+          <div x-show="userForm.Role === 'superadmin'" 
+               class="p-3.5 rounded-2xl bg-purple-50/90 dark:bg-purple-950/40 border border-purple-200/80 dark:border-purple-800/80 flex items-center space-x-3">
+            <div class="w-8 h-8 rounded-xl bg-purple-600 text-white flex items-center justify-center text-sm shrink-0">
+              <i class="fa-solid fa-crown"></i>
+            </div>
+            <div>
+              <p class="text-xs font-bold text-purple-900 dark:text-purple-200">Akses Global Penuh (*)</p>
+              <p class="text-[11px] text-purple-600 dark:text-purple-400">Super Administrator selalu memiliki akses ke seluruh dompet yang ada di sistem.</p>
+            </div>
+          </div>
+
+          <!-- Jika Peran Admin atau User Biasa: Pilihan Otorisasi Fleksibel -->
+          <div x-show="userForm.Role !== 'superadmin'" class="space-y-2.5">
+            <!-- Segmented Selector: Semua vs Pilih Spesifik -->
+            <div class="grid grid-cols-2 p-1 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs font-bold">
+              <button type="button" @click="setAuthMode('custom')"
+                      class="py-2 rounded-lg transition-all cursor-pointer flex items-center justify-center space-x-1.5"
+                      :class="userForm.authMode === 'custom' ? 'bg-white dark:bg-slate-900 text-purple-600 dark:text-purple-400 shadow-xs' : 'text-slate-500 hover:text-slate-800 dark:hover:text-slate-200'">
+                <i class="fa-solid fa-layer-group text-[10px]"></i>
+                <span>Pilih Dompet Spesifik</span>
+              </button>
+              <button type="button" @click="setAuthMode('all')"
+                      class="py-2 rounded-lg transition-all cursor-pointer flex items-center justify-center space-x-1.5"
+                      :class="userForm.authMode === 'all' ? 'bg-white dark:bg-slate-900 text-purple-600 dark:text-purple-400 shadow-xs' : 'text-slate-500 hover:text-slate-800 dark:hover:text-slate-200'">
+                <i class="fa-solid fa-globe text-[10px]"></i>
+                <span>Semua Dompet (*)</span>
+              </button>
+            </div>
+
+            <!-- Panel Mode Semua Dompet -->
+            <div x-show="userForm.authMode === 'all'"
+                 class="p-3 rounded-2xl bg-slate-50 dark:bg-slate-800/40 border border-slate-200/80 dark:border-slate-800/80 text-xs text-slate-600 dark:text-slate-300 flex items-center space-x-2.5">
+              <i class="fa-solid fa-circle-check text-emerald-500 text-sm shrink-0"></i>
+              <span>Pengguna ini diberikan akses ke <b>seluruh dompet</b> yang ada saat ini maupun dompet baru yang akan dibuat.</span>
+            </div>
+
+            <!-- Panel Mode Pilih Dompet Tertentu (Grid Cards) -->
+            <div x-show="userForm.authMode === 'custom'" class="space-y-2">
+              <p class="text-[11px] text-slate-400">Centang dompet yang diizinkan untuk dibuka oleh pengguna ini:</p>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 max-h-48 overflow-y-auto custom-scrollbar p-0.5">
+                <template x-for="w in wallets" :key="w.WalletID">
+                  <div @click="toggleWalletAssignment(w.WalletID)"
+                       class="flex items-center space-x-2.5 p-2.5 rounded-xl border cursor-pointer select-none transition-all"
+                       :class="userForm.AssignedWallets.includes(w.WalletID)
+                         ? 'bg-purple-50 dark:bg-purple-950/40 border-purple-300 dark:border-purple-700 text-purple-900 dark:text-purple-100 shadow-xs'
+                         : 'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-300 hover:border-slate-300'">
+                    <div class="w-4 h-4 rounded flex items-center justify-center border text-[10px] shrink-0 transition-colors"
+                         :class="userForm.AssignedWallets.includes(w.WalletID)
+                           ? 'bg-purple-600 border-purple-600 text-white'
+                           : 'border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800'">
+                      <i class="fa-solid fa-check" x-show="userForm.AssignedWallets.includes(w.WalletID)"></i>
+                    </div>
+                    <span class="w-2.5 h-2.5 rounded-full shrink-0" :style="'background-color: ' + (w.Warna || '#059669')"></span>
+                    <span class="text-xs font-semibold truncate flex-1" x-text="w.NamaDompet"></span>
+                  </div>
+                </template>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Action Buttons -->
+        <div class="flex items-center space-x-3 pt-3 border-t border-slate-100 dark:border-slate-800">
+          <button type="button" @click="showUserModal = false"
+                  class="flex-1 py-3 rounded-xl border border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-300 text-sm font-semibold hover:bg-slate-100 dark:hover:bg-slate-800 active:scale-95 transition-all cursor-pointer">
+            Batal
+          </button>
+          <button type="submit" :disabled="isLoading"
+                  class="group btn-save-animated flex-1 py-3 rounded-xl bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-700 hover:to-indigo-700 text-white text-sm font-bold shadow-md shadow-purple-500/25 active:scale-95 transition-all flex items-center justify-center space-x-2 cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed">
+            <span x-show="!isLoading" class="flex items-center space-x-2">
+              <i class="fa-solid fa-user-check btn-icon text-xs"></i>
+              <span x-text="userForm.UserID ? 'Simpan Perubahan' : 'Simpan Pengguna'"></span>
+            </span>
+            <span x-show="isLoading" class="flex items-center space-x-2">
+              <i class="fa-solid fa-circle-notch fa-spin text-sm"></i>
+              <span>Menyimpan Pengguna...</span>
+            </span>
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>

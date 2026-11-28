@@ -1,0 +1,171 @@
+    <!-- ================= MANAJEMEN PENGGUNA (SUPERADMIN) TAB ================= -->
+    <div x-show="activeTab === 'users'" x-transition class="space-y-6">
+      
+      <!-- Header -->
+      <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+        <div>
+          <div class="flex items-center space-x-2">
+            <h2 class="text-2xl font-extrabold text-slate-900 dark:text-white">Manajemen Pengguna & Otorisasi</h2>
+            <span class="px-2.5 py-0.5 rounded-full bg-gradient-to-r from-purple-600 to-indigo-600 text-white text-[10px] font-extrabold uppercase shadow-xs">Super Admin</span>
+          </div>
+          <p class="text-sm text-slate-500 dark:text-slate-400">Atur akun pengguna, peran otorisasi (Superadmin, Admin, User), dan penugasan akses dompet keuangan</p>
+        </div>
+        <div class="flex items-center space-x-2">
+          <button @click="openAddUserModal()" class="px-4 py-2.5 rounded-xl bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-700 hover:to-indigo-700 text-white font-semibold text-sm flex items-center space-x-2 shadow-md shadow-purple-500/20 active:scale-98 transition-all cursor-pointer">
+            <i class="fa-solid fa-user-plus text-xs"></i>
+            <span>Tambah Pengguna Baru</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Stats Summary Pengguna -->
+      <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+        <div class="rounded-2xl p-4 glass-card border border-slate-200/80 dark:border-slate-800/80">
+          <span class="text-xs font-semibold text-slate-400 block">Total Pengguna</span>
+          <div class="text-2xl font-extrabold text-slate-900 dark:text-white mt-1" x-text="users.length"></div>
+          <p class="text-[11px] text-slate-400 mt-1 font-medium">Terdaftar di sistem</p>
+        </div>
+        <div class="rounded-2xl p-4 glass-card border border-purple-500/30 bg-purple-50/20 dark:bg-purple-950/20">
+          <span class="text-xs font-semibold text-purple-600 dark:text-purple-400 block">Super Administrator</span>
+          <div class="text-2xl font-extrabold text-purple-700 dark:text-purple-300 mt-1" x-text="superAdminCount"></div>
+          <p class="text-[11px] text-purple-500 mt-1 font-medium">Akses penuh semua data</p>
+        </div>
+        <div class="rounded-2xl p-4 glass-card border border-blue-500/30 bg-blue-50/20 dark:bg-blue-950/20">
+          <span class="text-xs font-semibold text-blue-600 dark:text-blue-400 block">Admin Dompet</span>
+          <div class="text-2xl font-extrabold text-blue-700 dark:text-blue-300 mt-1" x-text="adminCount"></div>
+          <p class="text-[11px] text-blue-500 mt-1 font-medium">Kelola akun & anggaran</p>
+        </div>
+        <div class="rounded-2xl p-4 glass-card border border-emerald-500/30 bg-emerald-50/20 dark:bg-emerald-950/20">
+          <span class="text-xs font-semibold text-emerald-600 dark:text-emerald-400 block">Pengguna Aktif</span>
+          <div class="text-2xl font-extrabold text-emerald-700 dark:text-emerald-300 mt-1" x-text="activeUserCount"></div>
+          <p class="text-[11px] text-emerald-500 mt-1 font-medium">Dapat login & mencatat</p>
+        </div>
+      </div>
+
+      <!-- Toolbar Filter & Search Pengguna -->
+      <div class="glass-card rounded-2xl p-4 border border-slate-200/80 dark:border-slate-800/80 flex flex-col sm:flex-row items-center justify-between gap-3">
+        <!-- Search Input -->
+        <div class="relative w-full sm:w-72">
+          <i class="fa-solid fa-magnifying-glass absolute left-3.5 top-1/2 -translate-y-1/2 text-xs text-slate-400"></i>
+          <input type="text" x-model="userSearchQuery" placeholder="Cari nama atau @username..."
+                 class="w-full pl-9 pr-4 py-2 rounded-xl text-xs bg-slate-50 dark:bg-slate-800/80 border border-slate-200/80 dark:border-slate-800 text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-purple-500">
+        </div>
+
+        <!-- Role Filter Buttons -->
+        <div class="flex items-center space-x-1.5 w-full sm:w-auto overflow-x-auto pb-1 sm:pb-0">
+          <button @click="userRoleFilter = 'ALL'"
+                  class="px-3 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer"
+                  :class="userRoleFilter === 'ALL' ? 'bg-slate-900 text-white dark:bg-white dark:text-slate-900 shadow-sm' : 'text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800'">
+            Semua (<span x-text="users.length"></span>)
+          </button>
+          <button @click="userRoleFilter = 'superadmin'"
+                  class="px-3 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer"
+                  :class="userRoleFilter === 'superadmin' ? 'bg-purple-600 text-white shadow-sm' : 'text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800'">
+            Superadmin (<span x-text="superAdminCount"></span>)
+          </button>
+          <button @click="userRoleFilter = 'admin'"
+                  class="px-3 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer"
+                  :class="userRoleFilter === 'admin' ? 'bg-blue-600 text-white shadow-sm' : 'text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800'">
+            Admin (<span x-text="adminCount"></span>)
+          </button>
+          <button @click="userRoleFilter = 'user'"
+                  class="px-3 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer"
+                  :class="userRoleFilter === 'user' ? 'bg-emerald-600 text-white shadow-sm' : 'text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800'">
+            User (<span x-text="regularUserCount"></span>)
+          </button>
+        </div>
+      </div>
+
+      <!-- User List Grid -->
+      <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+        <template x-for="u in filteredUsers" :key="u.UserID">
+          <div class="rounded-3xl glass-card border border-slate-200/80 dark:border-slate-800/80 p-5 sm:p-6 space-y-4 hover:shadow-lg transition-all flex flex-col justify-between group">
+            
+            <div class="space-y-4">
+              <!-- Top Row: Avatar + Name + Status -->
+              <div class="flex items-start justify-between">
+                <div class="flex items-center space-x-3.5 min-w-0">
+                  <div class="w-12 h-12 rounded-2xl flex items-center justify-center text-white text-lg font-extrabold shadow-sm shrink-0"
+                       :class="u.Role === 'superadmin' ? 'bg-gradient-to-tr from-purple-600 to-indigo-600 ring-2 ring-purple-400/40' : (u.Role === 'admin' ? 'bg-blue-600 ring-2 ring-blue-400/40' : 'bg-emerald-600 ring-2 ring-emerald-400/40')">
+                    <span x-text="u.FullName ? u.FullName.charAt(0).toUpperCase() : 'U'"></span>
+                  </div>
+                  <div class="min-w-0">
+                    <div class="flex items-center space-x-1.5">
+                      <h4 class="font-bold text-slate-900 dark:text-white text-sm truncate" x-text="u.FullName"></h4>
+                      <span x-show="u.UserID === currentUser.UserID" class="text-[9px] font-extrabold uppercase px-1.5 py-0.2 rounded bg-amber-100 text-amber-800 dark:bg-amber-950/80 dark:text-amber-300">Anda</span>
+                    </div>
+                    <p class="text-xs text-slate-400 truncate" x-text="'@' + u.Username"></p>
+                  </div>
+                </div>
+
+                <!-- Status Badge -->
+                <button @click="toggleUserStatus(u)"
+                        title="Klik untuk ubah status"
+                        class="px-2 py-0.5 rounded-full text-[10px] font-extrabold uppercase transition-all cursor-pointer shrink-0"
+                        :class="u.IsActive === 'TRUE' ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950/80 dark:text-emerald-300 hover:bg-emerald-200' : 'bg-rose-100 text-rose-700 dark:bg-rose-950/80 dark:text-rose-300 hover:bg-rose-200'">
+                  <span x-text="u.IsActive === 'TRUE' ? '● Aktif' : '○ Nonaktif'"></span>
+                </button>
+              </div>
+
+              <!-- Role & PIN Detail -->
+              <div class="flex items-center justify-between text-xs py-2 px-3 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/60 dark:border-slate-800/60">
+                <div class="flex items-center space-x-1.5">
+                  <span class="text-slate-400">Peran:</span>
+                  <span class="font-extrabold uppercase text-[10px] px-2 py-0.5 rounded"
+                        :class="u.Role === 'superadmin' ? 'bg-purple-100 text-purple-700 dark:bg-purple-950/80 dark:text-purple-300' : (u.Role === 'admin' ? 'bg-blue-100 text-blue-700 dark:bg-blue-950/80 dark:text-blue-300' : 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950/80 dark:text-emerald-300')"
+                        x-text="u.Role"></span>
+                </div>
+                <div class="flex items-center space-x-1 text-slate-400">
+                  <i class="fa-solid fa-key text-[10px]"></i>
+                  <span class="font-mono-num" x-text="'PIN: ' + (u.Pin || '123456')"></span>
+                </div>
+              </div>
+
+              <!-- Hak Akses Dompet -->
+              <div>
+                <span class="text-[10px] uppercase font-bold tracking-wider text-slate-400 block mb-1.5">Hak Akses Dompet:</span>
+                <div class="flex flex-wrap gap-1">
+                  <template x-if="!u.AssignedWallets || u.AssignedWallets === '*'">
+                    <span class="px-2 py-0.5 rounded-lg bg-purple-50 dark:bg-purple-950/40 text-purple-700 dark:text-purple-300 text-[10px] font-bold border border-purple-200/50 dark:border-purple-800/40">
+                      <i class="fa-solid fa-unlock mr-1 text-[9px]"></i> Semua Dompet (*)
+                    </span>
+                  </template>
+                  <template x-if="u.AssignedWallets && u.AssignedWallets !== '*'">
+                    <template x-for="wId in u.AssignedWallets.split(',')" :key="wId">
+                      <span class="px-2 py-0.5 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 text-[10px] font-semibold border border-slate-200 dark:border-slate-700"
+                            x-text="wallets.find(w => w.WalletID === wId.trim())?.NamaDompet || wId">
+                      </span>
+                    </template>
+                  </template>
+                </div>
+              </div>
+            </div>
+
+            <!-- Card Actions -->
+            <div class="pt-4 border-t border-slate-100 dark:border-slate-800/80 flex items-center justify-between">
+              <button @click="switchCurrentUser(u)"
+                      class="px-3 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-purple-600 hover:text-white text-slate-700 dark:text-slate-300 text-xs font-bold transition-all flex items-center space-x-1 cursor-pointer">
+                <i class="fa-solid fa-arrows-rotate text-[10px]"></i>
+                <span>Login Sebagai</span>
+              </button>
+
+              <div class="flex items-center space-x-1">
+                <button @click="openEditUserModal(u)"
+                        title="Edit Pengguna"
+                        class="w-8 h-8 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-500 hover:text-purple-600 flex items-center justify-center transition-colors cursor-pointer">
+                  <i class="fa-solid fa-pen-to-square text-xs"></i>
+                </button>
+                <button @click="deleteUserItem(u)"
+                        :disabled="u.UserID === currentUser.UserID"
+                        title="Hapus Pengguna"
+                        class="w-8 h-8 rounded-lg hover:bg-rose-50 dark:hover:bg-rose-950/50 text-slate-400 hover:text-rose-600 disabled:opacity-30 disabled:cursor-not-allowed flex items-center justify-center transition-colors cursor-pointer">
+                  <i class="fa-solid fa-trash-can text-xs"></i>
+                </button>
+              </div>
+            </div>
+
+          </div>
+        </template>
+      </div>
+
+    </div>

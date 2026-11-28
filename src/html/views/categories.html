@@ -1,0 +1,96 @@
+    <!-- ================= MASTER DATA: CATEGORIES TAB ================= -->
+    <div x-show="activeTab === 'categories'" x-transition class="space-y-6">
+      <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+        <div>
+          <h2 class="text-2xl font-extrabold text-slate-900 dark:text-white">Master Data Kategori</h2>
+          <p class="text-sm text-slate-500 dark:text-slate-400">Atur kategori pemasukan & pengeluaran untuk memudahkan pelacakan keuangan Anda</p>
+        </div>
+        <div class="flex items-center space-x-2">
+          <button @click="openAddCategoryModal(categoryFilterType === 'PEMASUKAN' ? 'PEMASUKAN' : 'PENGELUARAN')" class="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 active:scale-95 text-white font-semibold text-sm flex items-center space-x-2 shadow-md shadow-emerald-500/20 transition-all cursor-pointer">
+            <i class="fa-solid fa-plus text-xs"></i>
+            <span x-text="categoryFilterType === 'PEMASUKAN' ? 'Tambah Kategori Masuk' : (categoryFilterType === 'PENGELUARAN' ? 'Tambah Kategori Keluar' : 'Tambah Kategori Baru')"></span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Filter Tipe Kategori: Semua, Pengeluaran, Pemasukan -->
+      <div class="glass-card rounded-2xl p-4 border border-slate-200/80 dark:border-slate-800/80 flex flex-wrap items-center justify-between gap-3">
+        <div class="flex items-center space-x-2">
+          <button @click="categoryFilterType = 'ALL'"
+                  class="px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all"
+                  :class="categoryFilterType === 'ALL' ? 'bg-slate-900 text-white dark:bg-white dark:text-slate-900 shadow-sm' : 'text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800'">
+            Semua (<span x-text="categories.length"></span>)
+          </button>
+          <button @click="categoryFilterType = 'PENGELUARAN'"
+                  class="px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all flex items-center space-x-1.5"
+                  :class="categoryFilterType === 'PENGELUARAN' ? 'bg-rose-600 text-white shadow-sm' : 'text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800'">
+            <i class="fa-solid fa-arrow-up text-[10px]"></i>
+            <span>Uang Keluar (<span x-text="categories.filter(c => c.Tipe === 'PENGELUARAN').length"></span>)</span>
+          </button>
+          <button @click="categoryFilterType = 'PEMASUKAN'"
+                  class="px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all flex items-center space-x-1.5"
+                  :class="categoryFilterType === 'PEMASUKAN' ? 'bg-emerald-600 text-white shadow-sm' : 'text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800'">
+            <i class="fa-solid fa-arrow-down text-[10px]"></i>
+            <span>Uang Masuk (<span x-text="categories.filter(c => c.Tipe === 'PEMASUKAN').length"></span>)</span>
+          </button>
+        </div>
+
+        <span class="text-xs text-slate-400 hidden sm:block">Kelola nama, warna, ikon, dan limit anggaran (kategori sistem terkunci)</span>
+      </div>
+
+      <!-- Categories Grid -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+        <template x-for="cat in filteredCategories" :key="cat.CategoryID">
+          <div class="rounded-2xl p-5 glass-card border border-slate-200/80 dark:border-slate-800/80 shadow-sm hover:shadow-md transition-all flex items-start justify-between group">
+            <div class="flex items-center space-x-3.5 min-w-0 flex-1 pr-2">
+              <div class="w-12 h-12 rounded-2xl flex items-center justify-center text-white text-lg shadow-sm shrink-0"
+                   :style="`background-color: ${cat.Warna || '#059669'}`">
+                <i class="fa-solid" :class="cat.Ikon || 'fa-tag'"></i>
+              </div>
+              <div class="min-w-0 flex-1">
+                <div class="flex items-center space-x-2 min-w-0">
+                  <h4 class="font-bold text-slate-900 dark:text-white text-sm whitespace-nowrap truncate" x-text="cat.NamaKategori"></h4>
+                  <span class="text-[9px] font-extrabold uppercase px-1.5 py-0.5 rounded shrink-0"
+                        :class="cat.Tipe === 'PEMASUKAN' ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950/80 dark:text-emerald-300' : 'bg-rose-100 text-rose-700 dark:bg-rose-950/80 dark:text-rose-300'"
+                        x-text="cat.Tipe"></span>
+                </div>
+                <template x-if="cat.Tipe === 'PENGELUARAN' && Number(cat.BudgetBulanan) > 0">
+                  <p class="text-xs text-slate-400 mt-1 truncate">
+                    Limit: <span class="font-mono-num font-semibold text-slate-700 dark:text-slate-300" x-text="formatRupiah(cat.BudgetBulanan)"></span>/bln
+                  </p>
+                </template>
+                <template x-if="cat.Tipe === 'PENGELUARAN' && (!Number(cat.BudgetBulanan) || Number(cat.BudgetBulanan) <= 0)">
+                  <p class="text-xs text-slate-400 mt-1 truncate">Tanpa batas limit</p>
+                </template>
+                <template x-if="cat.Tipe === 'PEMASUKAN'">
+                  <p class="text-xs text-slate-400 mt-1 truncate">Kategori Masuk</p>
+                </template>
+              </div>
+            </div>
+
+            <!-- Action buttons / System Protected Badge -->
+            <div class="shrink-0 flex items-center justify-end">
+              <!-- Regular Category Actions (Edit & Delete) -->
+              <template x-if="!isSystemCategory(cat)">
+                <div class="flex items-center space-x-1 opacity-80 group-hover:opacity-100 transition-opacity">
+                  <button @click="openEditCategoryModal(cat)" class="w-8 h-8 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-500 hover:text-emerald-600 flex items-center justify-center transition-colors" title="Edit kategori">
+                    <i class="fa-solid fa-pen-to-square text-xs"></i>
+                  </button>
+                  <button x-show="canDeleteCategory" @click="deleteCategoryItem(cat)" class="w-8 h-8 rounded-lg hover:bg-rose-50 dark:hover:bg-rose-950/50 text-slate-400 hover:text-rose-600 flex items-center justify-center transition-colors" title="Hapus kategori">
+                    <i class="fa-solid fa-trash-can text-xs"></i>
+                  </button>
+                </div>
+              </template>
+
+              <!-- System Category Protected Badge (No Edit & No Delete) -->
+              <template x-if="isSystemCategory(cat)">
+                <span class="px-2 py-0.5 rounded-lg bg-amber-50 dark:bg-amber-950/50 border border-amber-200/60 dark:border-amber-800/60 text-amber-700 dark:text-amber-400 text-[10px] font-bold flex items-center space-x-1 select-none" title="Kategori baku sistem (dilindungi, tidak dapat diubah)">
+                  <i class="fa-solid fa-lock text-[9px]"></i>
+                  <span>Sistem</span>
+                </span>
+              </template>
+            </div>
+          </div>
+        </template>
+      </div>
+    </div>

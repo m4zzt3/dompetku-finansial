@@ -1,20 +1,20 @@
 ---
 name: gas-builder
-description: Generate full-stack Google Apps Script web app (Code.gs + Index.html + JavaScript.html + Stylesheet.html) dari design.md (hasil design-analyst) — memakai design token VERBATIM. Google Apps Script + Google Sheets sebagai database, Alpine.js + Tailwind frontend, deploy Firebase Hosting (default) atau Vercel. Trigger ketika user punya design.md lalu minta "build dengan GAS", "generate Code.gs", "jadikan Apps Script", atau lanjut dari design-analyst.
+description: Generate full-stack modular Google Apps Script web app (Code.gs + modular src/html, src/styles, src/js -> Index.html, Stylesheet.html, JavaScript.html & dist/) dari design.md (hasil design-analyst) — memakai design token VERBATIM. Google Apps Script + Google Sheets sebagai database, Alpine.js + Tailwind v3 frontend, deploy Firebase Hosting (default) atau Vercel. Trigger ketika user punya design.md lalu minta "build dengan GAS", "generate Code.gs", "jadikan Apps Script", atau lanjut dari design-analyst.
 ---
 
-# gas-builder — `design.md` → Google Apps Script App
+# gas-builder — `design.md` → Modular Google Apps Script App
 
-> **Role:** Senior full-stack engineer yang expert di Google Apps Script (GAS), Google Sheets sebagai database, dan frontend vanilla (Alpine.js + Tailwind) tanpa build step berat.
+> **Role:** Senior full-stack engineer yang expert di Google Apps Script (GAS), Google Sheets sebagai database, dan frontend modular vanilla (Alpine.js + Tailwind v3) dengan build pipeline ringan (`build.js`).
 >
-> **Tugas:** Ambil `design.md` (artifact `design-analyst`) → naikkan jadi aplikasi GAS yang **benar-benar jalan** dengan **Google Sheets** sebagai backend, tema **Firebase Hosting** sebagai deploy default.
+> **Tugas:** Ambil `design.md` (artifact `design-analyst`) → naikkan jadi aplikasi GAS yang **modular, rapi, dan benar-benar jalan** dengan **Google Sheets** sebagai backend serta **Firebase Hosting** sebagai deploy default.
 
-Ini adalah **"PROMPT B"** yang hilang dari rantai `PROMPT_A → PROMPT_B`. Melengkapi blueprint `scaffold-project`: kalau `scaffold-project` berangkat dari `prd.md` (requirements), `gas-builder` berangkat dari `design.md` (visual audit) — output kode harus **konsisten dengan blueprint yang sama** (kontrak `Code.gs` + `build.js` + `dist/`).
+Ini adalah **"PROMPT B"** yang melengkapi blueprint `scaffold-project`: kalau `scaffold-project` berangkat dari `prd.md` (requirements), `gas-builder` berangkat dari `design.md` (visual audit) — keduanya menghasilkan **arsitektur modular `src/` yang seragam** (`Code.gs` + `src/{html,styles,js}` + `build.js` → root GAS bundles & `dist/`).
 
 ## Kapan dipakai
 
 - User sudah punya `design.md` (dari `design-analyst`) dan mau lanjut ke kode GAS.
-- User minta `Code.gs` + `Index.html` dari design system yang sudah di-approve.
+- User minta `Code.gs` + frontend modular dari design system yang sudah di-approve.
 
 Kalau user belum punya `design.md`, arahkan ke `design-analyst` dulu. Kalau user mulai dari ide bisnis (belum ada desain), pakai `generate-prd` → `scaffold-project` (alur standar repo), atau `generate-prd` → `design-analyst` → `gas-builder` (alur desain-dulu).
 
@@ -22,11 +22,12 @@ Kalau user belum punya `design.md`, arahkan ke `design-analyst` dulu. Kalau user
 
 1. **`design.md` = hukum, bukan inspirasi.** Warna, font, radius, spacing disalin **VERBATIM**. DILARANG ganti hex, ganti font, atau bikin palette baru. Untuk halaman yang belum di-spec, **turunkan dari token yang sama** — jangan ngarang sistem baru. Patuhi "Rules to Never Break".
 2. **Google Sheets = wajib, mock data = HARAM.** Semua data harus datang dari backend GAS via `google.script.run` / `runApi()`. Tidak ada `const products = [...]` hardcoded yang pura-pura jadi data.
+3. **Frontend WAJIB modular di `src/`**, bukan 1 file monolitik raksasa. Setiap view/tab, modal, partial, concern CSS, dan domain JS dipisah ke file mandiri yang dirakit otomatis oleh `build.js`.
 
 ## Prasyarat
 
 - `design.md` ada di root project (atau path dari `$ARGUMENTS`).
-- `node`/`npm` tersedia (untuk `npm run build`).
+- `node`/`npm` tersedia (untuk `node --check` & `npm run build`).
 - Google Account (untuk setup Apps Script + Google Sheets).
 
 ---
@@ -35,16 +36,16 @@ Kalau user belum punya `design.md`, arahkan ke `design-analyst` dulu. Kalau user
 
 ```
 Phase 0  →  Token Lock: restate token design.md (VERBATIM) ke user
-Phase 1  →  Rancang routes/screen + tabel Google Sheets + entity
+Phase 1  →  Rancang routes/screen + struktur modul src/ + tabel Google Sheets
 Phase 2  →  Generate Code.gs (backend GAS + Sheets CRUD + cache + doPost API)
-Phase 3  →  Generate frontend (Index.html + JavaScript.html + Stylesheet.html)
+Phase 3  →  Generate frontend modular di src/ (src/html/, src/styles/, src/js/)
 Phase 4  →  Copy build pipeline (build.js, package.json, firebase.json, dll) + verify build
 Phase 5  →  Panduan setup: Apps Script, setupDatabase(), deploy web app, Firebase Hosting
    ↓
-Iteration loop (revisi → SELALU kirim kode FULL + step-by-step)
+Iteration loop (revisi → edit & kirim FULL isi modul src/ yang terkait + rebuild)
 ```
 
-Jangan lompat fase. Tanpa routes + tabel yang jelas, `Code.gs` dan `Index.html` akan salah.
+Jangan lompat fase. Tanpa routes + tabel yang jelas, `Code.gs` dan modul `src/` akan salah.
 
 ---
 
@@ -67,18 +68,16 @@ Untuk screen yang BELUM ada di `design.md`: **turunkan dari token di atas**, jan
 
 ---
 
-## Phase 1 — Rancang Screen & Tabel
+## Phase 1 — Rancang Screen, Route & Tabel
 
-### 1.1 — Screen / Route
+### 1.1 — Screen / Clean URL Route
 
-`Index.html` adalah SPA Alpine.js dengan panel admin tersembunyi (pola Ceisya Shop). Petakan screen dari `design.md` + kebutuhan user:
+`src/html/index.html` adalah SPA Alpine.js dengan clean URL routing (`src/js/router.js`, History API + fallback aman di GAS). Petakan screen & rute dari `design.md` + kebutuhan user:
 
 ```
-Public:  Landing / katalog / detail / cek status / kontak
-Admin:   Dashboard / CRUD master data / transaksi / laporan / pengaturan
+Public/Auth: /login (atau landing/katalog)
+App/Admin:   /dashboard, /produk, /transaksi, /laporan, /pengguna, ...
 ```
-
-Konfirmasi ke user: *"Dari design.md, saya rancang screen: [list]. Ada yang kurang/lebih?"*
 
 ### 1.2 — Tabel / Entity (Google Sheets)
 
@@ -86,9 +85,9 @@ Simpulkan sheet + kolom + relasi. Sajikan ringkas **sebelum** menulis `Code.gs`:
 
 ```
 Sheet yang saya rancang:
-- Products  (ProductID PK, NamaProduk, CategoryID FK, HargaJual, Stok, IsActive, ...)
+- Products   (ProductID PK, NamaProduk, CategoryID FK, HargaJual, Stok, IsActive, ...)
 - Categories (CategoryID PK, NamaKategori, Urutan)
-- Orders    (OrderID PK, Tanggal, CustomerName, GrandTotal, StatusBayar, ...)
+- Orders     (OrderID PK, Tanggal, CustomerName, GrandTotal, StatusBayar, ...)
 - ...
 
 Relasi: Products.CategoryID → Categories.CategoryID
@@ -101,7 +100,7 @@ Konvensi wajib (sama dengan `scaffold-project`):
 - **Boolean** : string `'TRUE'`/`'FALSE'`, dibandingkan via `String(v).toUpperCase() === 'TRUE'`
 - **Header sheet** : bold, background `#f3f4f6`
 
-Minta konfirmasi skema. **Jangan generate SQL/sheet kalau skema belum disetujui.**
+Minta konfirmasi skema. **Jangan generate `Code.gs` kalau skema belum disetujui.**
 
 ---
 
@@ -125,15 +124,38 @@ Implementasikan kontrak blueprint berikut:
 
 ---
 
-## Phase 3 — Generate Frontend
+## Phase 3 — Generate Frontend Modular (`src/`)
 
-`Index.html` (public + panel admin tersembunyi), `JavaScript.html`, `Stylesheet.html`.
+Pecah frontend secara bersih dan fleksibel sesuai kebutuhan app (ikuti pola DompetKu):
 
-### 3.1 — Tailwind & token design.md (WAJIB)
+```
+src/
+├── html/
+│   ├── index.html          # Shell utama (<head>, Tailwind config, <!-- @include ... -->)
+│   ├── partials/           # Komponen layout: login.html, sidebar.html, topbar.html, mobile-nav.html, footer.html
+│   ├── views/              # 1 file per halaman/tab: dashboard.html, products.html, orders.html, reports.html, ...
+│   └── modals/             # 1 file per modal: item-form.html, detail.html, print-preview.html, logout.html, ...
+├── styles/
+│   ├── fonts.html          # Google Fonts <link>
+│   ├── base.css            # Token CSS, scrollbar, glassmorphism, input & safe-area
+│   └── ...                 # login.css, alerts.css, print-pdf.css, animations.css, dll. (auto-discovered)
+└── js/
+    ├── config.js           # PROD_WEB_APP_URL, DEV_WEB_APP_URL, WEB_APP_URLS, CACHE_KEY, runApi()
+    ├── swal-theme.js       # (Opsional) Global SweetAlert2 formatter
+    ├── state.js            # createInitialState()
+    ├── core.js             # coreMethods: init(), theme, loadLocalData(), syncFromCloud()
+    ├── router.js           # routerMethods: SPA History API router + auth/role guard + fallback GAS
+    ├── helpers-*.js        # Format angka/tanggal/utility
+    ├── getters-*.js        # Computed getters per domain (auth, finance/inventory, reports, ...)
+    ├── actions-*.js        # CRUD & UI actions per domain (auth, products, transactions, reports, ...)
+    └── app.js              # mergeDescriptors() + appData() (SELALU paling akhir)
+```
+
+### 3.1 — Tailwind & token `design.md` (WAJIB)
 
 **Penyebab utama tampilan putih/berantakan adalah Tailwind v4 di lingkungan preview.** Ikuti aturan:
 
-- ✅ **PAKAI `cdn.tailwindcss.com` (Tailwind v3 stable) + `tailwind.config` JS eksplisit**, semua token `design.md` dipetakan di `theme.extend`.
+- ✅ **PAKAI `cdn.tailwindcss.com` (Tailwind v3 stable) + `tailwind.config` JS eksplisit** di `src/html/index.html`, semua token `design.md` dipetakan di `theme.extend`.
 - ❌ **JANGAN** `@tailwindcss/browser@4` atau `@import "tailwindcss"` + `@theme { ... }` di `<style>` — gagal compile di sandbox iframe → halaman putih polos.
 
 ```html
@@ -156,19 +178,16 @@ Implementasikan kontrak blueprint berikut:
 </script>
 ```
 
-CSS mentah (glow, scrollbar, grid overlay) taruh di `<style>` biasa pakai CSS standar — bukan `@apply`/`@theme` v4.
+CSS mentah (glow, scrollbar, grid overlay, print styles) taruh di `src/styles/*.css` pakai CSS standar — bukan `@apply`/`@theme` v4.
 
-### 3.2 — Struktur & include
+### 3.2 — Struktur Include, API & Penggabungan Modul JS
 
-- Head load CDN langsung: Tailwind v3, Alpine.js 3.13.3, Font Awesome 6.4.0, SweetAlert2 11. Tambah `<link rel="icon" ... href="/favicon.png">`.
-- Referensi file bersama: `<?!= include('Stylesheet'); ?>`, `<?!= include('JavaScript'); ?>`, `<?!= serverData ?>`.
-- `JavaScript.html` wajib punya:
-  - Dua URL Apps Script:
-    - `const PROD_WEB_APP_URL = 'https://script.google.com/macros/s/PROD_WEB_APP_URL_HERE/exec';`
-    - `const DEV_WEB_APP_URL = 'https://script.google.com/macros/s/DEV_WEB_APP_URL_HERE/exec';`
-    - `const WEB_APP_URLS = [PROD_WEB_APP_URL];` (pilih environment aktif)
-  - `fetchFromAppsScript()` POST `{ action, args }` dengan header `'Content-Type': 'text/plain;charset=utf-8'` (preflight workaround); `runApi()` pakai `google.script.run` bila ada, else fetch (retry + `redirect: 'follow'`).
-  - `appData()` Alpine state dengan getter yang menegakkan business rules + baca kolom sheet by header name; `localStorage` session keys + first-paint data cache.
+- `src/html/index.html` memuat CDN langsung: Tailwind v3, Alpine.js 3.13.3, Font Awesome 6.4.0, SweetAlert2 11, dan aset root-relative (`/favicon.png`, `/logo-192.png`, `/manifest.json`).
+- Tetap menyertakan tag Apps Script: `<?!= include('Stylesheet'); ?>`, `<?!= serverData ?>`, `<?!= include('JavaScript'); ?>` agar hasil build root tetap jalan langsung di GAS.
+- `src/js/config.js` wajib punya:
+  - `PROD_WEB_APP_URL`, `DEV_WEB_APP_URL`, `WEB_APP_URLS = [PROD_WEB_APP_URL]`.
+  - `runApi()` memakai `google.script.run` bila tersedia, else `fetch` POST `{ action, args }` dengan header `'Content-Type': 'text/plain;charset=utf-8'`.
+- `src/js/app.js` wajib menggabungkan modul dengan **`Object.defineProperties(target, Object.getOwnPropertyDescriptors(src))`** (bukan `Object.assign`) agar semua `get prop()` Alpine.js tetap reaktif.
 - Dark mode default = light; dark hanya saat user toggle (`localStorage.theme === 'dark'`).
 - **NOL mock data.** Data dari backend GAS. Kalau DB kosong: tampilkan empty state + form create yang benar-benar insert. Seed lewat `setupDatabase()`.
 
@@ -180,18 +199,19 @@ Copy verbatim dari `skills/scaffold-project/templates/` (adaptasi placeholder):
 
 | Template | Adapt |
 |---|---|
-| `build.js`, `build.sh` | copy as-is |
-| `package.json` | `name` (`APP_SLUG`), `description` |
-| `vercel.json`, `firebase.json`, `deploy-firebase.bat`, `.gitignore` | copy as-is |
+| `build.js`, `build.sh` | copy as-is (otomatis mendeteksi seluruh file di `src/styles/`, `src/js/`, `src/html/`) |
+| `package.json` | `name` (`APP_SLUG`), `description` (`dev` sudah `serve -s dist`) |
+| `vercel.json`, `firebase.json`, `deploy-firebase.bat`, `.gitignore` | copy as-is (SPA `rewrites` sudah siap) |
 | `.firebaserc` | `default` → `<APP_SLUG>` atau Firebase Project ID |
 | `sw.js` | `CACHE_NAME` → `<slug>-v1` |
 | `manifest.json` | `name`, `short_name`, `description`, `theme_color`/`background_color` dari token `design.md` |
 
-Lalu jalankan:
+Lalu verifikasi:
 ```bash
+node --check src/js/*.js
 npm install && npm run build
 ```
-Perbaiki kegagalan, rebuild. `build.js` meng-inline `Stylesheet.html` + `JavaScript.html` ke tiap `*.html` dan menulis ke `dist/`.
+`build.js` otomatis merakit `Index.html`, `Stylesheet.html`, `JavaScript.html` (untuk Apps Script) sekaligus `dist/index.html` (untuk Firebase/Vercel). Perbaiki kegagalan jika ada, lalu rebuild.
 
 ---
 
@@ -199,13 +219,13 @@ Perbaiki kegagalan, rebuild. `build.js` meng-inline `Stylesheet.html` + `JavaScr
 
 Setelah build lolos, pandu user:
 
-1. **Buat project Apps Script.** Buka <https://script.google.com/home> → New project. Rename `Code.gs` sesuai `__BACKEND_FILE__` (mis. `Code`) dan paste isi `Code.gs`.
-2. **Tambah file HTML.** Buat `Index`, `Stylesheet`, `JavaScript` via File → New → HTML dan paste konten file yang cocok. Tanpa ini `doGet()` error "File HTML dengan nama Index tidak ditemukan".
+1. **Buat project Apps Script.** Buka <https://script.google.com/home> → New project. Paste isi `Code.gs`.
+2. **Tambah file HTML.** Buat `Index`, `Stylesheet`, `JavaScript` via File → New → HTML dan paste konten hasil build (`Index.html`, `Stylesheet.html`, `JavaScript.html` di root project).
 3. **Jalankan `setupDatabase()`** sekali: pilih fungsi `setupDatabase` di editor → Run (authorize) → sheet + admin default dibuat.
 4. **Deploy web app:** Deploy → New deployment → type *Web app* → Execute as *Me*, Who has access *Anyone* → Deploy. Copy URL `/exec`.
-5. **Minta URL `/exec` dari user**, masukkan ke `WEB_APP_URLS` di `JavaScript.html`, lalu `npm run build` lagi.
+5. **Minta URL `/exec` dari user**, masukkan ke `PROD_WEB_APP_URL` / `WEB_APP_URLS` di **`src/js/config.js`**, lalu `npm run build` lagi.
 6. **Deploy frontend (default Firebase Hosting):**
-   - **Firebase Hosting (Recommended):** jalankan `deploy-firebase.bat` (Windows) atau `npm run deploy:firebase`. Ikuti login & tentukan Firebase Project ID.
+   - **Firebase Hosting (Recommended):** jalankan `deploy-firebase.bat` (Windows) atau `npm run deploy:firebase`.
    - **Vercel (opsi):** deploy folder `dist/` ke Vercel.
 7. Ingatkan: setiap `Code.gs` berubah → redeploy versi baru Apps Script (Deploy → Manage deployments → Edit → New version), kalau tidak API menolak action baru dengan `Action not authorized`.
 
@@ -213,9 +233,9 @@ Setelah build lolos, pandu user:
 
 ## Aturan (jangan dilanggar saat iterasi panjang)
 
-1. **SELALU kirim kode FULL setiap revisi.** Sekecil apa pun — kirim ulang file utuh (`Code.gs` full / `Index.html` full / `JavaScript.html` full). DILARANG "ganti baris X jadi Y" atau snippet potongan.
+1. **Edit modul spesifik di `src/`, jangan file hasil bundle.** Saat revisi via chat/manual, kirim isi **FULL dari file modul `src/` yang diubah** (mis. `src/html/views/reports.html` full atau `src/js/actions-orders.js` full) — tidak perlu kirim ulang seluruh aplikasi.
 2. **Satu file = satu blok kode.** Jangan pecah satu file ke beberapa blok.
-3. **Revisi skema sheet = WAJIB step-by-step.** Jelaskan: apa yang berubah & kenapa → fungsi `Code.gs` mana yang berubah → apakah `setupDatabase()` perlu dijalankan ulang & risikonya (data lama) → bagian frontend yang ikut berubah.
+3. **Revisi skema sheet = WAJIB step-by-step.** Jelaskan: apa yang berubah & kenapa → fungsi `Code.gs` mana yang berubah → apakah `setupDatabase()` perlu dijalankan ulang & risikonya (data lama) → modul `src/` mana yang ikut berubah.
 4. **Jaga konsistensi `design.md` — VERBATIM.** Token visual tidak berubah saat menambah fitur. Screen baru → turunkan dari token yang sama.
 5. **SELALU sync `runApi('name')` ↔ `ALLOWED_ACTIONS`.** Kalau tidak, API menolak dengan `Action not authorized`.
 6. **SELALU `clearDataCache()` setelah write.**
@@ -224,7 +244,7 @@ Setelah build lolos, pandu user:
 9. **NOL mock data.**
 10. **Tailwind v3 stable, bukan v4.** Token `design.md` dipetakan ke `theme.extend`.
 11. **Match bahasa user.** Indonesia kalau user Indonesia; technical term tetap English.
-12. **JANGAN sentuh `dist/`** — ubah source, rebuild.
+12. **JANGAN sentuh `dist/` maupun bundle root (`Index.html`/`Stylesheet.html`/`JavaScript.html`) secara langsung** — ubah `src/`, lalu `npm run build`.
 
 ---
 
@@ -236,10 +256,8 @@ Setelah build lolos, pandu user:
 > 🔒 Token terkunci dari design.md: background #0A0A0A, primary #0EDFE0 (cyan), font Geist, radius sm 4/md 8/lg 12/full 9999. Rule: "jangan pakai latar selain pure hitam". Akan saya pakai VERBATIM.
 
 **asisten (Phase 1):**
-> Saya rancang screen: public (landing + katalog + cek status), admin (dashboard + CRUD Produk/Kategori + transaksi). Sheet: Products, Categories, Orders, OrderDetails, Settings, admins. Relasi Products.CategoryID → Categories.CategoryID. Setuju?
+> Saya rancang screen & route: `/login`, `/dashboard`, `/produk`, `/transaksi`, `/laporan` (dipecah ke `src/html/{partials,views,modals}`, `src/styles/`, `src/js/`). Sheet: Products, Categories, Orders, OrderDetails, Settings, admins. Relasi Products.CategoryID → Categories.CategoryID. Setuju?
 
 **user:** "setuju"
 
-**asisten:** *[Phase 2 → Code.gs FULL; Phase 3 → Index.html + JavaScript.html + Stylesheet.html FULL; Phase 4 → build + verify; Phase 5 → panduan setup Apps Script + Firebase]*
-
-*[Iterasi: tiap revisi → kode FULL; revisi skema → step-by-step]*
+**asisten:** *[Phase 2 → Code.gs FULL; Phase 3 → modul `src/html/`, `src/styles/`, `src/js/`; Phase 4 → `node --check` + `npm run build`; Phase 5 → panduan setup Apps Script + Firebase]*

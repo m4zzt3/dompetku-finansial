@@ -5,15 +5,18 @@ Aplikasi Manajemen Keuangan Pribadi, Multi-Akun & Pindah Dana berbasis Google Ap
 ## Architecture
 
 - Backend: `Code.gs` (Google Apps Script), database: Google Sheets (sheet names: Accounts, Transactions, Transfers, Categories, Users, Settings).
-- Frontend: `Index.html` → `dist/index.html`. All Alpine state lives in `JavaScript.html` (`appData()`); `Stylesheet.html` holds shared CSS. Both are inlined into each page by `build.js`.
-- Runtime: `google.script.run` inside Apps Script, else `runApi()` → `fetchFromAppsScript()` POSTing `{ action, args }` to each URL in `WEB_APP_URLS`. The Apps Script POST must use header `'Content-Type': 'text/plain;charset=utf-8'`.
+- Frontend (Modular Source of Truth di `src/`):
+  - `src/html/index.html` (shell utama dengan `<!-- @include ... -->`), `src/html/partials/`, `src/html/views/` (per tab), `src/html/modals/` (per modal).
+  - `src/styles/` (`fonts.html`, `base.css`, `alerts.css`, `print-pdf.css`, `animations.css`, `security.css`).
+  - `src/js/` (16 modul JS mandiri: `config.js`, `swal-theme.js`, `state.js`, `core.js`, `system-seed.js`, `getters-*.js`, `actions-*.js`, `helpers-date-format.js`, dan `app.js` yang menggabungkan seluruh modul dengan `Object.getOwnPropertyDescriptors` agar semua getter Alpine.js tetap utuh).
+- Runtime: `google.script.run` inside Apps Script, else `runApi()` POSTing `{ action, args }` to `WEB_APP_URLS[0]`. The Apps Script POST must use header `'Content-Type': 'text/plain;charset=utf-8'`.
 - `doGet()` in `Code.gs` serves `Index.html`. `doPost()` is the JSON API entrypoint; only actions in `ALLOWED_ACTIONS` are permitted.
 
 ## Commands
 
 ```bash
 npm install
-npm run build            # build.js → dist/
+npm run build            # build.js: src/ → Index.html, Stylesheet.html, JavaScript.html & dist/index.html
 npm run dev              # serve dist/ via `serve`
 npm run deploy:firebase  # build & deploy to Firebase Hosting
 # atau jalankan deploy-firebase.bat di Windows
@@ -21,9 +24,9 @@ npm run deploy:firebase  # build & deploy to Firebase Hosting
 
 ## Build & deploy
 
-- **Never edit `dist/` directly**. Change source files in root and rebuild.
-- `build.js` inlines `Stylesheet.html` + `JavaScript.html` into every `*.html` except those two, replaces `<?!= serverData ?>` with `{}`, copies PWA assets + `manifest.json` + `sw.js`, and lowercases output names (`Index.html` → `dist/index.html`).
-- `dist/`, `node_modules/`, and `.firebase/` are gitignored.
+- **Edit source files di `src/`**, jangan edit `dist/` (maupun file hasil bundle `Index.html`, `Stylesheet.html`, `JavaScript.html` di root) secara langsung. Setelah mengubah `src/`, jalankan `npm run build`.
+- `build.js` menggabungkan `src/styles/` → `Stylesheet.html`, `src/js/` → `JavaScript.html`, `src/html/` → `Index.html` (tetap kompatibel dengan Google Apps Script), lalu mengompilasi semuanya beserta aset PWA + `manifest.json` + `sw.js` ke `dist/index.html`.
+- `dist/`, `node_modules/`, `.firebase/`, dan `backup/` are gitignored.
 - Hosting options:
   - **Firebase Hosting**: `firebase.json` + `.firebaserc` + `deploy-firebase.bat` (or `npm run deploy:firebase`).
   - **Vercel**: `vercel.json`: `{ cleanUrls: true, outputDirectory: "dist" }`.

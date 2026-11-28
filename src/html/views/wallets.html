@@ -1,0 +1,124 @@
+    <!-- ================= KELOLA MULTI-DOMPET TAB ================= -->
+    <div x-show="activeTab === 'wallets' && canManageWallets" x-transition class="space-y-6">
+      
+      <!-- Header -->
+      <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+        <div>
+          <h2 class="text-2xl font-extrabold text-slate-900 dark:text-white">Kelola Multi-Dompet Finansial</h2>
+          <p class="text-sm text-slate-500 dark:text-slate-400">Pisahkan pembukuan keuangan pribadi, usaha/toko, atau tabungan keluarga dengan data mutasi terisolasi</p>
+        </div>
+        <div class="flex items-center space-x-2">
+          <template x-if="canCreateWallet">
+            <button @click="openAddWalletModal()" class="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-sm flex items-center space-x-2 shadow-md shadow-emerald-500/20 active:scale-98 transition-all cursor-pointer">
+              <i class="fa-solid fa-plus text-xs"></i>
+              <span>Buat Dompet Baru</span>
+            </button>
+          </template>
+        </div>
+      </div>
+
+      <!-- Overview Stats Cards -->
+      <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+        <div class="rounded-2xl p-4 glass-card border border-slate-200/80 dark:border-slate-800/80">
+          <span class="text-xs font-semibold text-slate-400 block">Total Dompet</span>
+          <div class="text-xl sm:text-2xl font-extrabold text-slate-900 dark:text-white mt-1" x-text="displayedWallets.length + ' Dompet'"></div>
+          <p class="text-[11px] text-emerald-600 dark:text-emerald-400 mt-1 font-medium" x-text="isSuperAdmin ? 'Tersedia di sistem' : 'Dapat Anda akses'"></p>
+        </div>
+        <div class="rounded-2xl p-4 glass-card border border-slate-200/80 dark:border-slate-800/80">
+          <span class="text-xs font-semibold text-slate-400 block">Dompet Aktif</span>
+          <div class="text-sm sm:text-base font-extrabold text-slate-900 dark:text-white mt-1 truncate" x-text="activeWallet.NamaDompet"></div>
+          <p class="text-[11px] text-blue-600 dark:text-blue-400 mt-1 font-medium">Buku kas terpilih</p>
+        </div>
+        <div class="rounded-2xl p-4 glass-card border border-slate-200/80 dark:border-slate-800/80">
+          <span class="text-xs font-semibold text-slate-400 block">Akun di Dompet Aktif</span>
+          <div class="text-xl sm:text-2xl font-extrabold text-slate-900 dark:text-white mt-1" x-text="accounts.length + ' Akun'"></div>
+          <p class="text-[11px] text-slate-400 mt-1 font-medium">Kas & Rekening</p>
+        </div>
+        <div class="rounded-2xl p-4 glass-card border border-emerald-500/30 bg-emerald-50/30 dark:bg-emerald-950/20">
+          <span class="text-xs font-semibold text-emerald-600 dark:text-emerald-400 block">Total Saldo Dompet Aktif</span>
+          <div class="text-lg sm:text-xl font-extrabold font-mono-num text-emerald-700 dark:text-emerald-300 mt-1" x-text="formatRupiah(totalNetWorth)"></div>
+          <p class="text-[11px] text-slate-400 mt-1 font-medium">Akumulasi bersih</p>
+        </div>
+      </div>
+
+      <!-- Grid Cards Dompet -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4 lg:gap-5">
+        <template x-for="w in displayedWallets" :key="w.WalletID">
+          <div class="rounded-2xl sm:rounded-3xl glass-card border transition-all duration-200 overflow-hidden flex flex-col justify-between"
+               :class="w.WalletID === activeWalletId ? 'border-emerald-500 ring-2 ring-emerald-500/30 shadow-lg' : 'border-slate-200/80 dark:border-slate-800/80 hover:shadow-md'">
+            
+            <!-- Card Header Color Band -->
+            <div>
+              <div class="h-2.5 sm:h-3 w-full" :style="'background-color: ' + (w.Warna || '#059669')"></div>
+              
+              <div class="p-3.5 sm:p-5 space-y-3 sm:space-y-4">
+                <!-- Icon + Title + Active Tag -->
+                <div class="flex items-start justify-between">
+                  <div class="flex items-center space-x-2.5 sm:space-x-3.5 min-w-0">
+                    <div class="w-10 h-10 sm:w-12 sm:h-12 rounded-xl sm:rounded-2xl flex items-center justify-center text-white text-base sm:text-lg shadow-sm shrink-0"
+                         :style="'background-color: ' + (w.Warna || '#059669')">
+                      <i class="fa-solid" :class="w.Ikon || 'fa-wallet'"></i>
+                    </div>
+                    <div class="min-w-0">
+                      <h3 class="font-bold text-slate-900 dark:text-white text-sm sm:text-base truncate" x-text="w.NamaDompet"></h3>
+                      <p class="text-[11px] sm:text-xs text-slate-400 truncate mt-0.5" x-text="w.Deskripsi || 'Pencatatan keuangan mandiri'"></p>
+                    </div>
+                  </div>
+
+                  <span x-show="w.WalletID === activeWalletId"
+                        class="px-2 py-0.5 sm:px-2.5 sm:py-1 rounded-full bg-emerald-100 text-emerald-700 dark:bg-emerald-950/80 dark:text-emerald-300 text-[9px] sm:text-[10px] font-extrabold uppercase shrink-0">
+                    <i class="fa-solid fa-circle-check mr-1"></i> Aktif
+                  </span>
+                </div>
+
+                <!-- Net Worth di Dompet Ini -->
+                <div class="p-2.5 sm:p-3.5 rounded-xl sm:rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/60 dark:border-slate-800/60">
+                  <span class="text-[9px] sm:text-[10px] font-bold text-slate-400 uppercase tracking-wider block">Saldo Bersih</span>
+                  <div class="text-base sm:text-xl font-extrabold font-mono-num text-slate-900 dark:text-white mt-0.5" x-text="formatRupiah(getWalletNetWorth(w.WalletID))"></div>
+                  <div class="flex items-center justify-between mt-1.5 pt-1.5 sm:mt-2 sm:pt-2 border-t border-slate-200/60 dark:border-slate-700/60 text-[11px] sm:text-xs text-slate-500 dark:text-slate-400">
+                    <span x-text="getWalletAccountCount(w.WalletID) + ' Akun / Rekening'"></span>
+                    <span x-text="getWalletTxnCount(w.WalletID) + ' Transaksi'"></span>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Card Footer: Actions -->
+            <div class="px-3.5 pb-3.5 sm:px-5 sm:pb-5 pt-0 flex items-center justify-between border-t border-slate-100 dark:border-slate-800/80 pt-2.5 sm:pt-4">
+              <div>
+                <template x-if="w.WalletID === activeWalletId">
+                  <span class="text-xs font-bold text-emerald-600 dark:text-emerald-400 flex items-center space-x-1">
+                    <i class="fa-solid fa-check text-xs"></i>
+                    <span>Sedang Digunakan</span>
+                  </span>
+                </template>
+                <template x-if="w.WalletID !== activeWalletId">
+                  <button @click="switchWallet(w.WalletID)"
+                          class="px-3 py-1.5 sm:px-3.5 rounded-xl bg-slate-900 hover:bg-emerald-600 text-white dark:bg-slate-800 dark:hover:bg-emerald-600 text-xs font-bold transition-all flex items-center space-x-1.5 cursor-pointer">
+                    <i class="fa-solid fa-arrow-right-to-bracket text-xs"></i>
+                    <span>Buka Dompet Ini</span>
+                  </button>
+                </template>
+              </div>
+
+              <div class="flex items-center space-x-1">
+                <button @click="openEditWalletModal(w)"
+                        title="Edit Dompet"
+                        class="w-8 h-8 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-500 hover:text-emerald-600 flex items-center justify-center transition-colors cursor-pointer">
+                  <i class="fa-solid fa-pen-to-square text-xs"></i>
+                </button>
+                <button x-show="canDeleteWallet"
+                        @click="deleteWalletItem(w)"
+                        :disabled="wallets.length <= 1"
+                        :title="wallets.length <= 1 ? 'Minimal harus ada 1 dompet' : 'Hapus Dompet'"
+                        class="w-8 h-8 rounded-lg hover:bg-rose-50 dark:hover:bg-rose-950/50 text-slate-400 hover:text-rose-600 disabled:opacity-30 disabled:cursor-not-allowed flex items-center justify-center transition-colors cursor-pointer">
+                  <i class="fa-solid fa-trash-can text-xs"></i>
+                </button>
+              </div>
+            </div>
+
+          </div>
+        </template>
+      </div>
+
+    </div>

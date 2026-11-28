@@ -20,7 +20,7 @@ Repo ini **bukan aplikasi** — ini paket skill portabel untuk agent (OpenCode /
 
 ## Cara pakai (perilaku yang harus dipahami agent)
 
-Pipeline otomatis 4 langkah: permintaan user → `generate-prd` (tulis `prd.md`) → `scaffold-project` (`Code.gs`, `Index.html`, `JavaScript.html`, `Stylesheet.html`, `AGENTS.md`) → `generate-assets` (favicon/logo/PWA) → deploy.
+Pipeline otomatis 4 langkah: permintaan user → `generate-prd` (tulis `prd.md`) → `scaffold-project` (`Code.gs`, frontend modular `src/{html,styles,js}` → build ke `Index.html`/`Stylesheet.html`/`JavaScript.html` & `dist/`, `AGENTS.md`) → `generate-assets` (favicon/logo/PWA) → deploy.
 
 - `/prd <ide>` — hanya generate `prd.md`.
 - `/init <ide atau path prd>` — generate `prd.md` bila belum ada, lalu scaffold penuh + build.
@@ -32,7 +32,7 @@ Config contoh: `opencode.json.example` (paths `skills`, command `design`/`build`
 ## Aturan penting saat mengedit skill
 
 - **Kontrak backend ↔ frontend (scaffold-project)**: setiap `runApi('nama')` harus terdaftar di `ALLOWED_ACTIONS` dalam `doPost()`; setelah setiap penulisan data panggil `clearDataCache()`; boolean disimpan sebagai string `'TRUE'`/`'FALSE'`; tanggal `dd/MM/yyyy`; ID `'PREFIX-' + new Date().getTime()`.
-- **Selalu ubah source, jangan `dist/`** — `build.js` meng-inline `Stylesheet.html` + `JavaScript.html` ke tiap `*.html` (selain keduanya) dan menjadikan nama file output lowercase. `build.sh` adalah padanan bash `build.js`; jika mengubah filename mapping atau regex include di `build.js`, samakan `build.sh`.
+- **Selalu ubah source di `src/`, jangan `dist/` maupun bundle root** — `build.js` secara otomatis mendeteksi & menggabungkan `src/styles/*.css` → `Stylesheet.html`, `src/js/**/*.js` → `JavaScript.html` (`app.js` paling akhir, dengan `Object.getOwnPropertyDescriptors` agar getter Alpine.js tetap utuh), dan `src/html/*.html` (dengan `<!-- @include ... -->` rekursif) → `Index.html` + `dist/index.html` (serta tetap mendukung fallback legacy bila `src/` belum ada). `build.sh` otomatis mendelegasikan ke `node build.js` jika Node tersedia.
 - Skill bersifat instruksional: dokumen utama tiap skill adalah `skills/<nama>/SKILL.md` (frontmatter `name` + `description` wajib). Efek samping skill ditentukan teks SKILL.md + `templates/`, jadi perubahan perilaku = edit teks itu.
 - Boilerplate yang dikopi verbatim ke project hasil terletak di `skills/scaffold-project/templates/` dan `skills/generate-assets/templates/`. Placeholder `AGENTS.md.blueprint` (`__APP_NAME__`, `__CACHE_PREFIX___`, `__SHEETS_SECTION__`, dst.) harus diisi oleh skill saat scaffold.
 - **Design-flow (`design-analyst` → `gas-builder`/`supabase-builder`) punya Hard Lock yang sama**: `design.md` = kontrak, token visual (hex/font/radius/spacing) dipakai **VERBATIM** — halaman baru diturunkan dari token yang sama, bukan palette baru. **NOL mock data** (semua dari `google.script.run`/`runApi()` atau Supabase `db.from(...)`).

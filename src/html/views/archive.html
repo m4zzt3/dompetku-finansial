@@ -1,0 +1,237 @@
+    <!-- ================= CADANGAN & ARSIP TAHUNAN (TUTUP BUKU) TAB ================= -->
+    <div x-show="activeTab === 'backup'" x-transition class="space-y-6">
+      
+      <!-- Header -->
+      <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+        <div>
+          <div class="flex items-center space-x-2">
+            <h2 class="text-2xl font-extrabold text-slate-900 dark:text-white">Cadangan & Arsip Tahunan</h2>
+            <span class="px-2.5 py-0.5 rounded-full bg-gradient-to-r from-teal-600 to-emerald-600 text-white text-[10px] font-extrabold uppercase shadow-xs">Tutup Buku</span>
+          </div>
+          <p class="text-sm text-slate-500 dark:text-slate-400">Unduh cadangan data offline dan lakukan tutup buku tahunan agar spreadsheet tetap bersih, enteng, dan cepat</p>
+        </div>
+        <div class="flex items-center space-x-2">
+          <button @click="downloadFullBackupJSON()" class="px-4 py-2.5 rounded-xl bg-gradient-to-r from-teal-600 to-emerald-600 hover:from-teal-700 hover:to-emerald-700 text-white font-semibold text-sm flex items-center space-x-2 shadow-md shadow-teal-500/20 active:scale-98 transition-all cursor-pointer">
+            <i class="fa-solid fa-download text-xs"></i>
+            <span>Unduh Cadangan Lengkap</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Stats Ringkasan Kesehatan Database -->
+      <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+        <div class="rounded-2xl p-4 glass-card border border-slate-200/80 dark:border-slate-800/80">
+          <span class="text-xs font-semibold text-slate-400 block">Transaksi Aktif</span>
+          <div class="text-2xl font-extrabold text-slate-900 dark:text-white mt-1" x-text="allTransactions.length"></div>
+          <p class="text-[11px] text-slate-400 mt-1 font-medium">Baris di sheet utama</p>
+        </div>
+        <div class="rounded-2xl p-4 glass-card border border-blue-500/30 bg-blue-50/20 dark:bg-blue-950/20">
+          <span class="text-xs font-semibold text-blue-600 dark:text-blue-400 block">Pindah Dana Aktif</span>
+          <div class="text-2xl font-extrabold text-blue-700 dark:text-blue-300 mt-1" x-text="allTransfers.length"></div>
+          <p class="text-[11px] text-blue-500 mt-1 font-medium">Baris di sheet Transfers</p>
+        </div>
+        <div class="rounded-2xl p-4 glass-card border border-emerald-500/30 bg-emerald-50/20 dark:bg-emerald-950/20">
+          <span class="text-xs font-semibold text-emerald-600 dark:text-emerald-400 block">Status Spreadsheet</span>
+          <div class="text-lg font-extrabold text-emerald-700 dark:text-emerald-300 mt-1 flex items-center space-x-1.5">
+            <i class="fa-solid fa-circle-check text-emerald-500 text-sm"></i>
+            <span>Optimal & Cepat</span>
+          </div>
+          <p class="text-[11px] text-emerald-600 mt-1 font-medium">Jauh dari limit 10 juta sel</p>
+        </div>
+        <div class="rounded-2xl p-4 glass-card border border-amber-500/30 bg-amber-50/20 dark:bg-amber-950/20">
+          <span class="text-xs font-semibold text-amber-600 dark:text-amber-400 block">Tab Arsip Tersimpan</span>
+          <div class="text-2xl font-extrabold text-amber-700 dark:text-amber-300 mt-1" x-text="archiveYears.length"></div>
+          <p class="text-[11px] text-amber-500 mt-1 font-medium">Tahun buku yang diarsip</p>
+        </div>
+      </div>
+
+      <!-- Grid 2 Kolom: Card Ekspor File Cadangan & Card Tutup Buku Tahunan -->
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+
+        <!-- KARTU 1: UNDUH CADANGAN OFFLINE -->
+        <div class="glass-card rounded-3xl p-6 border border-slate-200/80 dark:border-slate-800/80 space-y-5">
+          <div class="flex items-center space-x-3">
+            <div class="w-10 h-10 rounded-2xl bg-teal-100 dark:bg-teal-950/70 text-teal-600 dark:text-teal-400 flex items-center justify-center text-lg">
+              <i class="fa-solid fa-cloud-arrow-down"></i>
+            </div>
+            <div>
+              <h3 class="text-base font-bold text-slate-900 dark:text-white">Ekspor & Cadangan Mandiri</h3>
+              <p class="text-xs text-slate-400">Unduh data ke laptop atau HP untuk disimpan secara offline</p>
+            </div>
+          </div>
+
+          <div class="space-y-3">
+            <div class="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/40 border border-slate-200/60 dark:border-slate-800/60 flex items-center justify-between">
+              <div>
+                <span class="text-sm font-bold text-slate-800 dark:text-slate-200 block">Cadangan Lengkap (Format JSON)</span>
+                <span class="text-xs text-slate-400">Menyimpan seluruh master dompet, rekening, transaksi, kategori, dan pengguna</span>
+              </div>
+              <button @click="downloadFullBackupJSON()" 
+                      class="px-3.5 py-2 rounded-xl bg-teal-600 hover:bg-teal-700 text-white font-semibold text-xs transition-all shadow-xs shrink-0 cursor-pointer">
+                Unduh JSON
+              </button>
+            </div>
+
+            <div class="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/40 border border-slate-200/60 dark:border-slate-800/60 flex items-center justify-between">
+              <div>
+                <span class="text-sm font-bold text-slate-800 dark:text-slate-200 block">Ekspor Transaksi Aktif (Format CSV)</span>
+                <span class="text-xs text-slate-400">Dapat langsung dibuka di Microsoft Excel, Google Sheets, atau LibreOffice</span>
+              </div>
+              <button @click="downloadActiveTransactionsCSV()" 
+                      class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-xs transition-all shadow-xs shrink-0 cursor-pointer">
+                Unduh CSV
+              </button>
+            </div>
+          </div>
+
+          <div class="p-3.5 rounded-2xl bg-blue-50 dark:bg-blue-950/30 border border-blue-200 dark:border-blue-900/40 flex items-start space-x-2.5">
+            <i class="fa-solid fa-circle-info text-blue-500 text-sm mt-0.5"></i>
+            <p class="text-xs text-blue-700 dark:text-blue-300 leading-relaxed">
+              <b>Tips Praktis:</b> Unduh file cadangan secara berkala (misal tiap akhir bulan) untuk memastikan Anda memiliki salinan cadangan offline yang aman.
+            </p>
+          </div>
+        </div>
+
+        <!-- KARTU 2: FORM TUTUP BUKU & ARSIP TAHUNAN -->
+        <div class="glass-card rounded-3xl p-6 border border-slate-200/80 dark:border-slate-800/80 space-y-5">
+          <div class="flex items-center space-x-3">
+            <div class="w-10 h-10 rounded-2xl bg-amber-100 dark:bg-amber-950/70 text-amber-600 dark:text-amber-400 flex items-center justify-center text-lg">
+              <i class="fa-solid fa-boxes-packing"></i>
+            </div>
+            <div>
+              <h3 class="text-base font-bold text-slate-900 dark:text-white">Tutup Buku & Arsip Tahunan</h3>
+              <p class="text-xs text-slate-400">Pindahkan transaksi lama ke sheet arsip terpisah & bersihkan sheet aktif</p>
+            </div>
+          </div>
+
+          <!-- Penjelasan Alur -->
+          <div class="p-3.5 rounded-2xl bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-900/40 space-y-1.5 text-xs text-amber-800 dark:text-amber-300">
+            <span class="font-bold block">Bagaimana Cara Kerjanya?</span>
+            <ul class="list-disc pl-4 space-y-0.5 text-[11px] text-amber-700 dark:text-amber-300/90">
+              <li>Transaksi tahun yang dipilih dipindahkan ke tab <code class="font-mono bg-white/60 dark:bg-slate-900/60 px-1 rounded">Archive_Transactions_YYYY</code>.</li>
+              <li>Sheet <code class="font-mono bg-white/60 dark:bg-slate-900/60 px-1 rounded">Transactions</code> aktif akan kembali bersih dan ringan.</li>
+              <li>Saldo akhir setiap rekening otomatis dikunci sebagai <b>Saldo Awal</b> tahun baru.</li>
+              <li>Data arsip tetap bisa dilihat sewaktu-waktu di aplikasi melalui menu Riwayat Mutasi.</li>
+            </ul>
+          </div>
+
+          <!-- Form Pilih Tahun -->
+          <div class="space-y-4 pt-1">
+            <div>
+              <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">Pilih Tahun yang Ingin Ditutup Buku & Diarsipkan:</label>
+              <select x-model="selectedYearToArchive" 
+                      class="w-full px-4 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-sm font-bold focus:outline-none focus:ring-2 focus:ring-amber-500">
+                <template x-for="y in availableYearsInActiveData" :key="y">
+                  <option :value="y" x-text="'Tahun ' + y"></option>
+                </template>
+              </select>
+            </div>
+
+            <!-- Preview Data yang akan Dipindahkan -->
+            <div class="p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-800/40 border border-slate-200/60 dark:border-slate-800/60 space-y-2 text-xs">
+              <div class="flex items-center justify-between text-slate-600 dark:text-slate-400">
+                <span>Transaksi yang akan dipindahkan:</span>
+                <span class="font-extrabold text-slate-900 dark:text-white" x-text="archiveSummaryForSelectedYear.txnCount + ' baris'"></span>
+              </div>
+              <div class="flex items-center justify-between text-slate-600 dark:text-slate-400">
+                <span>Pindah Dana yang akan dipindahkan:</span>
+                <span class="font-extrabold text-slate-900 dark:text-white" x-text="archiveSummaryForSelectedYear.trfCount + ' baris'"></span>
+              </div>
+              <div class="flex items-center justify-between text-slate-600 dark:text-slate-400 border-t border-slate-200/60 dark:border-slate-700/60 pt-2">
+                <span>Penyesuaian Saldo Awal:</span>
+                <span class="font-bold text-emerald-600 dark:text-emerald-400">Otomatis dikunci ke Saldo Sekarang</span>
+              </div>
+            </div>
+
+            <!-- Tombol Eksekusi -->
+            <button @click="processYearlyArchive()" 
+                    :disabled="isProcessingArchive || (archiveSummaryForSelectedYear.txnCount === 0 && archiveSummaryForSelectedYear.trfCount === 0)"
+                    class="group btn-save-animated w-full py-3 rounded-xl bg-gradient-to-r from-amber-600 to-orange-600 hover:from-amber-700 hover:to-orange-700 text-white font-bold text-sm shadow-md shadow-amber-600/25 active:scale-95 transition-all flex items-center justify-center space-x-2 disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer">
+              <span x-show="isProcessingArchive" class="flex items-center space-x-2">
+                <i class="fa-solid fa-circle-notch fa-spin text-sm"></i>
+                <span>Memproses Arsip...</span>
+              </span>
+              <span x-show="!isProcessingArchive" class="flex items-center space-x-2">
+                <i class="fa-solid fa-box-archive btn-icon text-xs"></i>
+                <span x-text="'Proses Tutup Buku & Arsipkan Tahun ' + selectedYearToArchive"></span>
+              </span>
+            </button>
+          </div>
+        </div>
+
+      </div>
+
+      <!-- KARTU 3: DAFTAR SHEET ARSIP TAHUNAN DI GOOGLE SHEETS -->
+      <div class="glass-card rounded-3xl p-6 border border-slate-200/80 dark:border-slate-800/80 space-y-4">
+        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+          <div class="flex items-center space-x-3">
+            <div class="w-9 h-9 rounded-xl bg-purple-100 dark:bg-purple-950/70 text-purple-600 dark:text-purple-400 flex items-center justify-center text-base">
+              <i class="fa-solid fa-folder-open"></i>
+            </div>
+            <div>
+              <h3 class="text-base font-bold text-slate-900 dark:text-white">Tab Arsip Tersimpan di Spreadsheet</h3>
+              <p class="text-xs text-slate-400">Riwayat tab tahunan yang sudah ditutup buku dan diarsipkan</p>
+            </div>
+          </div>
+          <button @click="loadArchiveYears()" class="text-xs text-slate-500 hover:text-emerald-600 flex items-center space-x-1 cursor-pointer">
+            <i class="fa-solid fa-arrows-rotate text-[10px]"></i>
+            <span>Segarkan Daftar</span>
+          </button>
+        </div>
+
+        <!-- Jika Belum Ada Arsip -->
+        <template x-if="archiveYears.length === 0">
+          <div class="p-8 text-center rounded-2xl bg-slate-50 dark:bg-slate-800/30 border border-slate-200/60 dark:border-slate-800/60 space-y-2">
+            <i class="fa-solid fa-inbox text-slate-300 dark:text-slate-600 text-3xl block"></i>
+            <p class="text-sm font-bold text-slate-600 dark:text-slate-400">Belum Ada Tab Arsip Tahunan</p>
+            <p class="text-xs text-slate-400 max-w-md mx-auto">Seluruh transaksi saat ini masih berada di sheet transaksi utama. Saat Anda melakukan Tutup Buku di akhir tahun, tab arsip akan muncul di sini.</p>
+          </div>
+        </template>
+
+        <!-- Daftar Kartu Tab Arsip -->
+        <template x-if="archiveYears.length > 0">
+          <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+            <template x-for="yr in archiveYears" :key="yr">
+              <div class="p-4 rounded-2xl bg-white dark:bg-slate-900/80 border border-slate-200 dark:border-slate-800 shadow-xs space-y-3 hover:border-amber-400/50 transition-all">
+                <div class="flex items-start justify-between">
+                  <div class="flex items-center space-x-2.5">
+                    <div class="w-9 h-9 rounded-xl bg-amber-500/10 text-amber-600 dark:text-amber-400 flex items-center justify-center text-sm font-extrabold">
+                      <i class="fa-solid fa-box-archive"></i>
+                    </div>
+                    <div>
+                      <h4 class="text-sm font-extrabold text-slate-900 dark:text-white" x-text="'Arsip Tahun ' + yr"></h4>
+                      <span class="text-[10px] font-mono text-slate-400" x-text="'Archive_Transactions_' + yr"></span>
+                    </div>
+                  </div>
+                  <span class="px-2 py-0.5 rounded-full bg-emerald-50 dark:bg-emerald-950/60 text-emerald-600 dark:text-emerald-400 text-[10px] font-bold border border-emerald-200/50 dark:border-emerald-800/40">
+                    Terarsip
+                  </span>
+                </div>
+
+                <div class="pt-2 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between text-xs">
+                  <button @click="selectArchiveYear(yr); activeTab = 'transactions'" 
+                          class="px-2.5 py-1.5 rounded-lg bg-amber-50 dark:bg-amber-950/50 hover:bg-amber-100 text-amber-700 dark:text-amber-300 font-bold text-[11px] flex items-center space-x-1 cursor-pointer">
+                    <i class="fa-solid fa-eye text-[10px]"></i>
+                    <span>Lihat di Mutasi</span>
+                  </button>
+
+                  <div class="flex items-center space-x-1">
+                    <button @click="downloadArchiveCSV(yr)" 
+                            title="Unduh CSV Arsip"
+                            class="w-7 h-7 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-500 hover:text-emerald-600 flex items-center justify-center cursor-pointer">
+                      <i class="fa-solid fa-file-excel text-xs"></i>
+                    </button>
+                    <button @click="restoreArchive(yr)" 
+                            title="Pulihkan ke Sheet Aktif"
+                            class="w-7 h-7 rounded-lg hover:bg-blue-50 dark:hover:bg-blue-950/50 text-slate-400 hover:text-blue-600 flex items-center justify-center cursor-pointer">
+                      <i class="fa-solid fa-rotate-left text-xs"></i>
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </template>
+          </div>
+        </template>
+      </div>
+
+    </div>

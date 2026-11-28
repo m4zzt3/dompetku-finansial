@@ -12,7 +12,7 @@
     },
     "build": {
       "description": "Build app Google Apps Script dari design.md (skill gas-builder) + deploy Firebase Hosting.",
-      "template": "Jalankan skill **gas-builder** di `skills/gas-builder/` untuk: $ARGUMENTS. Pastikan design.md ada (kalau belum, jalankan design-analyst dulu). Lock token design.md VERBATIM, rancang screen + tabel Google Sheets, generate Code.gs + Index.html/JavaScript.html/Stylesheet.html (Tailwind v3 stable, NOL mock data), copy build pipeline dari skills/scaffold-project/templates/, verifikasi `npm install && npm run build`, lalu pandu setup Apps Script + deploy Firebase Hosting. Jika $ARGUMENTS menyebut Supabase, pakai skill supabase-builder."
+      "template": "Jalankan skill **gas-builder** di `skills/gas-builder/` untuk: $ARGUMENTS. Pastikan design.md ada (kalau belum, jalankan design-analyst dulu). Lock token design.md VERBATIM, rancang screen/route + tabel Google Sheets, generate Code.gs + frontend modular di src/ (src/html/, src/styles/, src/js/ dengan Tailwind v3 stable, NOL mock data), copy build pipeline dari skills/scaffold-project/templates/, verifikasi `node --check src/js/*.js` dan `npm install && npm run build`, lalu pandu setup Apps Script + deploy Firebase Hosting. Jika $ARGUMENTS menyebut Supabase, pakai skill supabase-builder."
     },
     "supabase": {
       "description": "OPSIONAL. Generate app Supabase dari design.md (skill supabase-builder).",
@@ -24,7 +24,7 @@
     },
     "init": {
       "description": "Scaffold project lengkap dari prd.md (atau otomatis generate prd.md jika belum ada).",
-      "template": "Scaffold project ini dari prd.md menggunakan skill dalam `skills/`. Jika prd.md belum ada atau $ARGUMENTS berisi ide aplikasi, gunakan skill **generate-prd** terlebih dahulu untuk membuat prd.md. Kemudian jalankan skill **scaffold-project** untuk membuat Code.gs, Index.html, dan AGENTS.md, lalu buat icon dengan **generate-assets**, dan verifikasi dengan `npm install && npm run build`."
+      "template": "Scaffold project ini dari prd.md menggunakan skill dalam `skills/`. Jika prd.md belum ada atau $ARGUMENTS berisi ide aplikasi, gunakan skill **generate-prd** terlebih dahulu untuk membuat prd.md. Kemudian jalankan skill **scaffold-project** untuk membuat Code.gs, frontend modular di src/ (src/html/, src/styles/, src/js/), dan AGENTS.md, lalu buat icon dengan **generate-assets**, dan verifikasi dengan `node --check src/js/*.js` dan `npm install && npm run build`."
     },
     "slop": {
       "description": "Filter Anti Slop — bersihkan UI, copy, aksesibilitas, layout mobile, dan komentar kode dari ciri output AI.",

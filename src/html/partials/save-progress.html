@@ -1,0 +1,70 @@
+  <!-- ================= FLOATING SAVE PROCESS INDICATOR ================= -->
+  <div x-cloak
+       x-show="saveProgress.show"
+       x-transition:enter="transition ease-out duration-300"
+       x-transition:enter-start="opacity-0 -translate-y-4 scale-95"
+       x-transition:enter-end="opacity-100 translate-y-0 scale-100"
+       x-transition:leave="transition ease-in duration-200"
+       x-transition:leave-start="opacity-100 translate-y-0 scale-100"
+       x-transition:leave-end="opacity-0 -translate-y-3 scale-95"
+       class="fixed top-4 inset-x-3 sm:inset-x-auto sm:top-5 sm:right-6 sm:w-96 z-[70] pointer-events-auto">
+    <div class="relative overflow-hidden rounded-2xl bg-white/95 dark:bg-slate-900/95 backdrop-blur-xl border border-slate-200/90 dark:border-slate-800/90 shadow-2xl p-3.5 transition-all">
+      <div class="flex items-center space-x-3">
+        <!-- Status Icon -->
+        <div class="w-10 h-10 rounded-xl flex items-center justify-center shrink-0 transition-colors"
+             :class="saveProgress.status === 'saving' 
+               ? (saveProgress.type === 'transfer' ? 'bg-blue-50 text-blue-600 dark:bg-blue-950/80 dark:text-blue-400 border border-blue-200 dark:border-blue-900' : (saveProgress.type === 'income' ? 'bg-emerald-50 text-emerald-600 dark:bg-emerald-950/80 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-900' : 'bg-rose-50 text-rose-600 dark:bg-rose-950/80 dark:text-rose-400 border border-rose-200 dark:border-rose-900'))
+               : (saveProgress.status === 'saved' ? 'bg-emerald-100 text-emerald-600 dark:bg-emerald-950 dark:text-emerald-400 border border-emerald-300 dark:border-emerald-800' : 'bg-amber-100 text-amber-600 dark:bg-amber-950 dark:text-amber-400 border border-amber-300 dark:border-amber-800')">
+          <template x-if="saveProgress.status === 'saving'">
+            <i class="fa-solid fa-circle-notch fa-spin text-base"></i>
+          </template>
+          <template x-if="saveProgress.status === 'saved'">
+            <i class="fa-solid fa-circle-check text-lg"></i>
+          </template>
+          <template x-if="saveProgress.status === 'offline' || saveProgress.status === 'error'">
+            <i class="fa-solid fa-cloud-arrow-up text-base"></i>
+          </template>
+        </div>
+
+        <!-- Text Details -->
+        <div class="min-w-0 flex-1">
+          <div class="flex items-center justify-between gap-1.5">
+            <h4 class="text-xs font-bold text-slate-900 dark:text-white truncate" x-text="saveProgress.title"></h4>
+            <!-- Badge Status -->
+            <template x-if="saveProgress.status === 'saving'">
+              <span class="inline-flex items-center space-x-1 px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-blue-100 dark:bg-blue-950/80 text-blue-700 dark:text-blue-300 shrink-0">
+                <span class="w-1.5 h-1.5 rounded-full bg-blue-500 animate-ping"></span>
+                <span>Proses</span>
+              </span>
+            </template>
+            <template x-if="saveProgress.status === 'saved'">
+              <span class="inline-flex items-center space-x-1 px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-emerald-100 dark:bg-emerald-950/80 text-emerald-700 dark:text-emerald-300 shrink-0">
+                <i class="fa-solid fa-check text-[9px]"></i>
+                <span>Tersimpan</span>
+              </span>
+            </template>
+            <template x-if="saveProgress.status === 'offline'">
+              <span class="inline-flex items-center space-x-1 px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-amber-100 dark:bg-amber-950/80 text-amber-700 dark:text-amber-300 shrink-0">
+                <span>Lokal</span>
+              </span>
+            </template>
+          </div>
+          <p class="text-[11px] text-slate-500 dark:text-slate-400 truncate mt-0.5" x-text="saveProgress.message"></p>
+        </div>
+
+        <!-- Dismiss button -->
+        <button @click="saveProgress.show = false"
+                class="w-6 h-6 rounded-lg flex items-center justify-center text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors shrink-0 cursor-pointer">
+          <i class="fa-solid fa-xmark text-xs"></i>
+        </button>
+      </div>
+
+      <!-- Animated Progress Line -->
+      <div class="mt-2.5 h-1 w-full bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden relative">
+        <div class="h-full rounded-full transition-all duration-300"
+             :class="saveProgress.status === 'saving' 
+               ? (saveProgress.type === 'transfer' ? 'bg-blue-500 animate-indeterminate' : (saveProgress.type === 'income' ? 'bg-emerald-500 animate-indeterminate' : 'bg-rose-500 animate-indeterminate'))
+               : 'w-full bg-emerald-500'"></div>
+      </div>
+    </div>
+  </div>
