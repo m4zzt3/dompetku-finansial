@@ -576,6 +576,18 @@ const coreMethods = {
         if (this.reportWalletId !== 'ALL' && !this.canAccessWallet(this.reportWalletId)) {
           this.reportWalletId = 'CURRENT';
         }
+        this.resetTabScrollPositions();
+        this.scrollWindowInstant(0);
+      });
+      this.$watch('filterAccount', () => {
+        if (this.activeTab !== 'transactions') {
+          this.resetTabScrollPositions('transactions');
+        }
+      });
+      this.$watch('selectedArchiveYear', () => {
+        if (this.activeTab !== 'transactions') {
+          this.resetTabScrollPositions('transactions');
+        }
       });
       this.$watch('activeTab', tab => {
         if (tab === 'reports') {
@@ -584,8 +596,13 @@ const coreMethods = {
         if (!this._isHandlingPopState && this.isLoggedIn) {
           this.syncUrlWithState({ replace: false });
         }
+        if (this.isLoggedIn) {
+          this.restoreTabScroll(tab);
+        }
       });
       this.$watch('isLoggedIn', loggedIn => {
+        this.resetTabScrollPositions();
+        this.scrollWindowInstant(0);
         if (this._isHandlingPopState) return;
         if (loggedIn) {
           if (this._pendingRouteAfterLogin) {
@@ -904,6 +921,66 @@ const routerMethods = {
   _routerInitialized: false,
   _isHandlingPopState: false,
   _pendingRouteAfterLogin: null,
+  _tabScrollPositions: {},
+  _isRestoringTabScroll: false,
+  _scrollRestoreRaf1: null,
+  _scrollRestoreRaf2: null,
+
+  getCurrentScrollY() {
+    if (typeof window === 'undefined') return 0;
+    return Math.max(0, window.scrollY || window.pageYOffset || document.documentElement.scrollTop || 0);
+  },
+
+  scrollWindowInstant(top = 0) {
+    if (typeof window === 'undefined') return;
+    const safeTop = Math.max(0, Number(top) || 0);
+    try {
+      window.scrollTo({ top: safeTop, left: 0, behavior: 'instant' });
+    } catch (e) {
+      window.scrollTo(0, safeTop);
+    }
+  },
+
+  resetTabScrollPositions(tab = null) {
+    if (tab) {
+      this._tabScrollPositions[tab] = 0;
+    } else {
+      this._tabScrollPositions = {};
+    }
+  },
+
+  restoreTabScroll(tab) {
+    if (typeof window === 'undefined') return;
+    const targetY = Math.max(0, Number(this._tabScrollPositions[tab] || 0));
+    this._isRestoringTabScroll = true;
+
+    if (this._scrollRestoreRaf1) {
+      cancelAnimationFrame(this._scrollRestoreRaf1);
+      this._scrollRestoreRaf1 = null;
+    }
+    if (this._scrollRestoreRaf2) {
+      cancelAnimationFrame(this._scrollRestoreRaf2);
+      this._scrollRestoreRaf2 = null;
+    }
+
+    const applyAndUnlock = () => {
+      this.scrollWindowInstant(targetY);
+      this._scrollRestoreRaf1 = requestAnimationFrame(() => {
+        this._scrollRestoreRaf1 = null;
+        this.scrollWindowInstant(targetY);
+        this._scrollRestoreRaf2 = requestAnimationFrame(() => {
+          this._scrollRestoreRaf2 = null;
+          this._isRestoringTabScroll = false;
+        });
+      });
+    };
+
+    if (typeof this.$nextTick === 'function') {
+      this.$nextTick(applyAndUnlock);
+    } else {
+      applyAndUnlock();
+    }
+  },
 
   canUseHistoryRouting() {
     if (typeof window === 'undefined' || !window.history || typeof window.history.replaceState !== 'function') {
@@ -1030,6 +1107,20 @@ const routerMethods = {
   initRouter() {
     if (this._routerInitialized) return;
     this._routerInitialized = true;
+
+    // 0. Isolasi posisi scroll per tab agar scroll di satu halaman tidak menggeser tab lain
+    if (typeof window !== 'undefined') {
+      if ('scrollRestoration' in window.history) {
+        try {
+          window.history.scrollRestoration = 'manual';
+        } catch (e) {}
+      }
+      window.addEventListener('scroll', () => {
+        if (!this._isRestoringTabScroll && this.isLoggedIn && this.activeTab) {
+          this._tabScrollPositions[this.activeTab] = this.getCurrentScrollY();
+        }
+      }, { passive: true });
+    }
 
     // 1. Terapkan rute awal dari URL browser saat halaman dibuka
     this.applyRouteFromUrl({ replace: true });

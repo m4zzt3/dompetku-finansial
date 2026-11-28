@@ -70,6 +70,18 @@ const coreMethods = {
         if (this.reportWalletId !== 'ALL' && !this.canAccessWallet(this.reportWalletId)) {
           this.reportWalletId = 'CURRENT';
         }
+        this.resetTabScrollPositions();
+        this.scrollWindowInstant(0);
+      });
+      this.$watch('filterAccount', () => {
+        if (this.activeTab !== 'transactions') {
+          this.resetTabScrollPositions('transactions');
+        }
+      });
+      this.$watch('selectedArchiveYear', () => {
+        if (this.activeTab !== 'transactions') {
+          this.resetTabScrollPositions('transactions');
+        }
       });
       this.$watch('activeTab', tab => {
         if (tab === 'reports') {
@@ -78,8 +90,13 @@ const coreMethods = {
         if (!this._isHandlingPopState && this.isLoggedIn) {
           this.syncUrlWithState({ replace: false });
         }
+        if (this.isLoggedIn) {
+          this.restoreTabScroll(tab);
+        }
       });
       this.$watch('isLoggedIn', loggedIn => {
+        this.resetTabScrollPositions();
+        this.scrollWindowInstant(0);
         if (this._isHandlingPopState) return;
         if (loggedIn) {
           if (this._pendingRouteAfterLogin) {
