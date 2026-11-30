@@ -100,7 +100,6 @@
             <div class="inline-block px-2.5 py-1 rounded bg-slate-100 text-slate-800 font-mono text-[11px] font-bold border border-slate-300/80 mb-1"
                  x-text="'No: ' + printDocumentNumber"></div>
             <p class="text-slate-500 text-[10.5px]">Tanggal Cetak: <b class="text-slate-800" x-text="printGeneratedDate"></b></p>
-            <p class="text-slate-500 text-[10.5px]">Petugas: <b class="text-slate-800" x-text="(currentUser?.FullName || 'Administrator') + ' (@' + (currentUser?.Username || 'admin') + ')'"></b></p>
           </div>
         </div>
 
@@ -363,7 +362,7 @@
                       <td colspan="6" class="py-3 px-3 text-center text-slate-400 italic">Tidak ada transaksi tercatat pada periode ini.</td>
                     </tr>
                   </template>
-                  <template x-for="(cat, idx) in reportCategoryBreakdown" :key="cat.nama">
+                  <template x-for="(cat, idx) in reportCategoryBreakdown" :key="cat.categoryId">
                     <tr class="hover:bg-slate-50">
                       <td class="py-2 px-2.5 text-center font-mono text-[11px] text-slate-500" x-text="idx + 1"></td>
                       <td class="py-2 px-3 font-bold text-slate-800" x-text="cat.nama"></td>
@@ -431,7 +430,7 @@
           <div class="flex items-center justify-between mb-2 avoid-break">
             <h3 class="text-xs font-black uppercase tracking-wider text-slate-800 flex items-center space-x-1.5">
               <i class="fa-solid fa-list-check text-emerald-700 text-xs"></i>
-              <span>Daftar Transaksi Beban Terpilih (<span x-text="reportOperationalFilteredTransactions.length"></span>)</span>
+              <span>Daftar Transaksi Beban Terpilih (<span x-text="reportOperationalDisplayTransactions.length"></span>)</span>
             </h3>
             <span class="text-[10px] text-slate-500">Urutan kronologis transaksi</span>
           </div>
@@ -444,18 +443,17 @@
                 <th class="py-2 px-2.5">Akun Rekening</th>
                 <th class="py-2 px-2.5">Kategori</th>
                 <th class="py-2 px-2.5">Keterangan / Deskripsi</th>
-                <th class="py-2 px-2 text-center w-20">Petugas</th>
                 <th class="py-2 px-3 text-right w-28">Nominal</th>
               </tr>
             </thead>
             <tbody class="divide-y divide-slate-200">
-              <template x-if="reportOperationalFilteredTransactions.length === 0">
+              <template x-if="reportOperationalDisplayTransactions.length === 0">
                 <tr>
-                  <td colspan="7" class="py-4 px-3 text-center text-slate-400 italic">Tidak ada transaksi beban terpilih pada filter periode ini.</td>
+                  <td colspan="6" class="py-4 px-3 text-center text-slate-400 italic">Tidak ada transaksi beban terpilih pada filter periode ini.</td>
                 </tr>
               </template>
-              <template x-for="(t, idx) in reportOperationalFilteredTransactions" :key="t.TransactionID">
-                <tr class="hover:bg-slate-50">
+              <template x-for="(t, idx) in reportOperationalDisplayTransactions" :key="t.TransactionID">
+                <tr class="hover:bg-slate-50" :class="t.IsAdminBankSummary ? 'bg-slate-50/80 font-semibold' : ''">
                   <td class="py-1.5 px-2 text-center font-mono text-[10px] text-slate-400" x-text="idx + 1"></td>
                   <td class="py-1.5 px-2.5 font-mono text-[10px] text-slate-600 whitespace-nowrap" x-text="formatDateOnly(t.Tanggal)"></td>
                   <td class="py-1.5 px-2.5 font-medium text-slate-800 break-words leading-tight"
@@ -463,7 +461,6 @@
                   <td class="py-1.5 px-2.5 font-semibold text-slate-700 break-words leading-tight"
                       x-text="allCategories.find(c => c.CategoryID === t.CategoryID)?.NamaKategori || '-'"></td>
                   <td class="py-1.5 px-2.5 text-slate-600 break-words leading-tight" x-text="t.Deskripsi || '-'"></td>
-                  <td class="py-1.5 px-2 text-center text-[10px] text-slate-500 font-mono whitespace-nowrap" x-text="t.KasirUsername || '-'"></td>
                   <td class="py-1.5 px-3 text-right font-mono-num font-bold text-rose-700 whitespace-nowrap"
                       x-text="'- ' + formatRupiah(t.Nominal)"></td>
                 </tr>
@@ -471,7 +468,7 @@
             </tbody>
             <tfoot>
               <tr class="bg-slate-100 font-black border-t-2 border-slate-300 text-slate-900">
-                <td colspan="6" class="py-2.5 px-3 text-right uppercase text-[11px] font-extrabold whitespace-nowrap">Total Pemotong:</td>
+                <td colspan="5" class="py-2.5 px-3 text-right uppercase text-[11px] font-extrabold whitespace-nowrap">Total Pemotong:</td>
                 <td class="py-2.5 px-3 text-right font-mono-num text-rose-700 text-xs font-black whitespace-nowrap" x-text="'- ' + formatRupiah(reportOperationalTotalExpense)"></td>
               </tr>
             </tfoot>
@@ -484,7 +481,7 @@
             <div class="flex items-center justify-between mb-2 avoid-break">
               <h3 class="text-xs font-black uppercase tracking-wider text-slate-800 flex items-center space-x-1.5">
                 <i class="fa-solid fa-list-check text-emerald-700 text-xs"></i>
-                <span>Daftar Transaksi Keuangan Keseluruhan (<span x-text="reportFilteredTransactions.length"></span>)</span>
+                <span>Daftar Transaksi Keuangan Keseluruhan (<span x-text="reportComprehensiveDisplayTransactions.length"></span>)</span>
               </h3>
               <span class="text-[10px] text-slate-500">Urutan kronologis transaksi</span>
             </div>
@@ -498,18 +495,17 @@
                   <th class="py-2 px-2.5">Akun Rekening</th>
                   <th class="py-2 px-2.5">Kategori</th>
                   <th class="py-2 px-2.5">Keterangan / Deskripsi</th>
-                  <th class="py-2 px-2 text-center w-16">Petugas</th>
                   <th class="py-2 px-3 text-right w-28 whitespace-nowrap">Nominal</th>
                 </tr>
               </thead>
               <tbody class="divide-y divide-slate-200">
-                <template x-if="reportFilteredTransactions.length === 0">
+                <template x-if="reportComprehensiveDisplayTransactions.length === 0">
                   <tr>
-                    <td colspan="8" class="py-4 px-3 text-center text-slate-400 italic">Tidak ada transaksi pada filter periode ini.</td>
+                    <td colspan="7" class="py-4 px-3 text-center text-slate-400 italic">Tidak ada transaksi pada filter periode ini.</td>
                   </tr>
                 </template>
-                <template x-for="(t, idx) in reportFilteredTransactions" :key="t.TransactionID">
-                  <tr class="hover:bg-slate-50">
+                <template x-for="(t, idx) in reportComprehensiveDisplayTransactions" :key="t.TransactionID">
+                  <tr class="hover:bg-slate-50" :class="t.IsAdminBankSummary ? 'bg-slate-50/80 font-semibold' : ''">
                     <td class="py-1.5 px-2 text-center font-mono text-[10px] text-slate-400" x-text="idx + 1"></td>
                     <td class="py-1.5 px-2.5 font-mono text-[10px] text-slate-600 whitespace-nowrap" x-text="formatDateOnly(t.Tanggal)"></td>
                     <td class="py-1.5 px-2 text-center">
@@ -522,7 +518,6 @@
                     <td class="py-1.5 px-2.5 font-semibold text-slate-700 break-words leading-tight"
                         x-text="allCategories.find(c => c.CategoryID === t.CategoryID)?.NamaKategori || '-'"></td>
                     <td class="py-1.5 px-2.5 text-slate-600 break-words leading-tight" x-text="t.Deskripsi || '-'"></td>
-                    <td class="py-1.5 px-2 text-center text-[10px] text-slate-500 font-mono whitespace-nowrap" x-text="t.KasirUsername || '-'"></td>
                     <td class="py-1.5 px-3 text-right font-mono-num font-bold whitespace-nowrap"
                         :class="t.TipeTransaksi === 'PEMASUKAN' ? 'text-emerald-700' : 'text-rose-700'"
                         x-text="(t.TipeTransaksi === 'PEMASUKAN' ? '+ ' : '- ') + formatRupiah(t.Nominal)"></td>
@@ -531,7 +526,7 @@
               </tbody>
               <tfoot>
                 <tr class="bg-slate-100 font-black border-t-2 border-slate-300 text-slate-900">
-                  <td colspan="7" class="py-2.5 px-3 text-right uppercase text-[11px] font-extrabold whitespace-nowrap">Surplus / Defisit Bersih (Arus Kas):</td>
+                  <td colspan="6" class="py-2.5 px-3 text-right uppercase text-[11px] font-extrabold whitespace-nowrap">Surplus / Defisit Bersih (Arus Kas):</td>
                   <td class="py-2.5 px-3 text-right font-mono-num text-xs font-black whitespace-nowrap"
                       :class="reportNetSurplus >= 0 ? 'text-emerald-700' : 'text-rose-700'"
                       x-text="(reportNetSurplus >= 0 ? '+ ' : '') + formatRupiah(reportNetSurplus)"></td>

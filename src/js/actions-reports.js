@@ -532,11 +532,11 @@ const reportActions = {
     });
     lines.push(``);
     lines.push(`RINCIAN TRANSAKSI`);
-    lines.push(`TransactionID,Tanggal,Tipe,Akun,Kategori,Nominal,Deskripsi,Kasir`);
-    this.reportFilteredTransactions.forEach(t => {
+    lines.push(`TransactionID,Tanggal,Tipe,Akun,Kategori,Nominal,Deskripsi`);
+    this.printTransactions.forEach(t => {
       const a = this.allAccounts.find(item => item.AccountID === t.AccountID)?.NamaAkun || t.AccountID || '-';
       const c = this.allCategories.find(item => item.CategoryID === t.CategoryID)?.NamaKategori || t.CategoryID || '-';
-      lines.push(`"${t.TransactionID}","${this.formatDateOnly(t.Tanggal)}","${t.TipeTransaksi}","${a}","${c}",${t.Nominal},"${(t.Deskripsi || '').replace(/"/g, '""')}","${t.KasirUsername || ''}"`);
+      lines.push(`"${t.TransactionID}","${this.formatDateOnly(t.Tanggal)}","${t.TipeTransaksi}","${a}","${c}",${t.Nominal},"${(t.Deskripsi || '').replace(/"/g, '""')}"`);
     });
 
     const csvContent = '\uFEFF' + lines.join('\r\n');

@@ -59,13 +59,70 @@ const reportGetters = {
 
     if (this.reportSearchQuery && this.reportSearchQuery.trim() !== '') {
       const q = this.reportSearchQuery.toLowerCase();
-      list = list.filter(t => 
-        (t.Deskripsi && t.Deskripsi.toLowerCase().includes(q)) ||
-        (t.KasirUsername && t.KasirUsername.toLowerCase().includes(q))
-      );
+      list = list.filter(t => {
+        const cat = this.allCategories.find(c => c.CategoryID === t.CategoryID);
+        return (t.Deskripsi && t.Deskripsi.toLowerCase().includes(q)) ||
+          (t.KasirUsername && t.KasirUsername.toLowerCase().includes(q)) ||
+          (cat?.NamaKategori && cat.NamaKategori.toLowerCase().includes(q));
+      });
     }
 
     return list.sort((a, b) => this.parseDateString(b.Tanggal) - this.parseDateString(a.Tanggal));
+  },
+
+  isAdminBankCategory(catOrId) {
+    const cat = typeof catOrId === 'string'
+      ? this.allCategories.find(c => c.CategoryID === catOrId)
+      : catOrId;
+    const n = (cat?.NamaKategori || '').trim().toLowerCase();
+    return n === 'admin bank' || n === 'biaya admin' || n === 'biaya admin bank' || n === 'biaya admin transfer' || n.includes('admin bank');
+  },
+
+  isAdminBankTransaction(t) {
+    if (!t || t.TipeTransaksi !== 'PENGELUARAN') return false;
+    if (t.IsTransferAdmin || String(t.TransactionID || '').startsWith('TXN-ADM-')) return true;
+    return this.isAdminBankCategory(t.CategoryID);
+  },
+
+  consolidateAdminBankTransactions(list) {
+    if (!Array.isArray(list) || list.length === 0) return [];
+    const adminTxns = [];
+    const otherTxns = [];
+
+    list.forEach(t => {
+      if (this.isAdminBankTransaction(t)) {
+        adminTxns.push(t);
+      } else {
+        otherTxns.push(t);
+      }
+    });
+
+    if (adminTxns.length === 0) return list;
+
+    const totalNominal = adminTxns.reduce((sum, t) => sum + (Number(t.Nominal) || 0), 0);
+    const uniqueAccountIds = [...new Set(adminTxns.map(t => t.AccountID).filter(Boolean))];
+    const uniqueKasirs = [...new Set(adminTxns.map(t => t.KasirUsername).filter(Boolean))];
+    const firstAdmin = adminTxns[0];
+    const adminCat = this.allCategories.find(c => c.CategoryID === firstAdmin.CategoryID) || this.getAdminBankCategory(firstAdmin.WalletID);
+
+    const summaryRow = {
+      TransactionID: 'TXN-ADM-TOTAL',
+      WalletID: firstAdmin.WalletID || this.reportEffectiveWalletId,
+      Tanggal: adminTxns.length > 1 ? 'Total Periode' : (firstAdmin.Tanggal || 'Total Periode'),
+      TipeTransaksi: 'PENGELUARAN',
+      AccountID: uniqueAccountIds.length === 1 ? uniqueAccountIds[0] : (uniqueAccountIds.length > 1 ? `Gabungan (${uniqueAccountIds.length} Akun)` : '-'),
+      CategoryID: adminCat ? adminCat.CategoryID : firstAdmin.CategoryID,
+      Nominal: totalNominal,
+      Deskripsi: `Total Biaya Admin Bank (${adminTxns.length} transaksi)`,
+      BuktiUrl: '',
+      KasirUsername: uniqueKasirs.length === 1 ? uniqueKasirs[0] : (uniqueKasirs.length > 1 ? 'Sistem' : '-'),
+      IsSystem: 'TRUE',
+      IsTransferAdmin: true,
+      IsAdminBankSummary: true,
+      AggregatedCount: adminTxns.length
+    };
+
+    return [...otherTxns, summaryRow];
   },
 
   get reportFilteredTransfers() {
@@ -259,12 +316,24 @@ const reportGetters = {
     let list = this.reportOperationalExpenseTransactions;
     if (this.reportSearchQuery && this.reportSearchQuery.trim() !== '') {
       const q = this.reportSearchQuery.toLowerCase();
-      list = list.filter(t => 
-        (t.Deskripsi && t.Deskripsi.toLowerCase().includes(q)) ||
-        (t.KasirUsername && t.KasirUsername.toLowerCase().includes(q))
-      );
+      list = list.filter(t => {
+        const cat = this.allCategories.find(c => c.CategoryID === t.CategoryID);
+        return (t.Deskripsi && t.Deskripsi.toLowerCase().includes(q)) ||
+          (t.KasirUsername && t.KasirUsername.toLowerCase().includes(q)) ||
+          (cat?.NamaKategori && cat.NamaKategori.toLowerCase().includes(q));
+      });
     }
     return list;
+  },
+
+  // Daftar transaksi operasional untuk tampilan/cetak laporan (Admin Bank digabung jadi 1 baris total)
+  get reportOperationalDisplayTransactions() {
+    return this.consolidateAdminBankTransactions(this.reportOperationalFilteredTransactions);
+  },
+
+  // Daftar transaksi komprehensif untuk tampilan/cetak laporan (Admin Bank digabung jadi 1 baris total)
+  get reportComprehensiveDisplayTransactions() {
+    return this.consolidateAdminBankTransactions(this.reportFilteredTransactions);
   },
 
   // Laba Bersih Operasional = Laba (Diinput / Pemasukan) - Total Beban Kategori Terpilih
@@ -383,15 +452,19 @@ const reportGetters = {
       const cat = this.allCategories.find(c => c.CategoryID === id);
       const catName = (cat?.NamaKategori || '').toLowerCase();
       if (catName.includes('bagi hasil') || catName.includes('dividen') || catName.includes('profit sharing')) return;
-      catsMap[id] = {
-        categoryId: id,
-        nama: cat ? cat.NamaKategori : id,
-        tipe: 'PENGELUARAN',
-        warna: cat ? cat.Warna : '#64748b',
-        ikon: cat ? cat.Ikon : 'fa-receipt',
-        total: 0,
-        count: 0
-      };
+      const isAdminBank = this.isAdminBankCategory(cat);
+      const mapKey = isAdminBank ? 'SYS_ADMIN_BANK_GROUP' : id;
+      if (!catsMap[mapKey]) {
+        catsMap[mapKey] = {
+          categoryId: mapKey,
+          nama: isAdminBank ? 'Admin Bank' : (cat ? cat.NamaKategori : id),
+          tipe: 'PENGELUARAN',
+          warna: cat ? cat.Warna : '#64748b',
+          ikon: cat ? cat.Ikon : 'fa-receipt',
+          total: 0,
+          count: 0
+        };
+      }
     });
 
     this.reportFilteredTransactions
@@ -401,10 +474,12 @@ const reportGetters = {
         const cat = this.allCategories.find(c => c.CategoryID === catId);
         const catName = (cat?.NamaKategori || '').toLowerCase();
         if (catName.includes('bagi hasil') || catName.includes('dividen') || catName.includes('profit sharing')) return;
-        if (!catsMap[catId]) {
-          catsMap[catId] = {
-            categoryId: catId,
-            nama: cat ? cat.NamaKategori : 'Pengeluaran Terpilih',
+        const isAdminBank = this.isAdminBankTransaction(t) || this.isAdminBankCategory(cat);
+        const mapKey = isAdminBank ? 'SYS_ADMIN_BANK_GROUP' : catId;
+        if (!catsMap[mapKey]) {
+          catsMap[mapKey] = {
+            categoryId: mapKey,
+            nama: isAdminBank ? 'Admin Bank' : (cat ? cat.NamaKategori : 'Pengeluaran Terpilih'),
             tipe: 'PENGELUARAN',
             warna: cat ? cat.Warna : '#64748b',
             ikon: cat ? cat.Ikon : 'fa-receipt',
@@ -412,8 +487,8 @@ const reportGetters = {
             count: 0
           };
         }
-        catsMap[catId].total += Number(t.Nominal) || 0;
-        catsMap[catId].count += 1;
+        catsMap[mapKey].total += Number(t.Nominal) || 0;
+        catsMap[mapKey].count += 1;
       });
 
     return Object.values(catsMap)
@@ -438,9 +513,9 @@ const reportGetters = {
 
   get printTransactions() {
     if (this.reportType === 'operasional') {
-      return this.reportOperationalFilteredTransactions;
+      return this.reportOperationalDisplayTransactions;
     }
-    return this.reportFilteredTransactions;
+    return this.reportComprehensiveDisplayTransactions;
   },
 
   get printTotalExpense() {
@@ -478,14 +553,16 @@ const reportGetters = {
     this.reportFilteredTransactions.forEach(t => {
       const cat = this.allCategories.find(c => c.CategoryID === t.CategoryID);
       const catId = t.CategoryID || 'UNKNOWN';
-      const catName = cat ? cat.NamaKategori : (t.TipeTransaksi === 'PEMASUKAN' ? 'Pemasukan Lain' : 'Pengeluaran Lain');
       const catType = t.TipeTransaksi;
+      const isAdminBank = catType === 'PENGELUARAN' && (this.isAdminBankTransaction(t) || this.isAdminBankCategory(cat));
+      const mapKey = isAdminBank ? 'SYS_ADMIN_BANK_GROUP' : `${catId}_${catType}`;
+      const catName = isAdminBank ? 'Admin Bank' : (cat ? cat.NamaKategori : (t.TipeTransaksi === 'PEMASUKAN' ? 'Pemasukan Lain' : 'Pengeluaran Lain'));
       const catColor = cat ? cat.Warna : '#64748b';
       const catIcon = cat ? cat.Ikon : (catType === 'PEMASUKAN' ? 'fa-arrow-down' : 'fa-arrow-up');
 
-      if (!catsMap[catId]) {
-        catsMap[catId] = {
-          categoryId: catId,
+      if (!catsMap[mapKey]) {
+        catsMap[mapKey] = {
+          categoryId: mapKey,
           nama: catName,
           tipe: catType,
           warna: catColor,
@@ -494,8 +571,8 @@ const reportGetters = {
           count: 0
         };
       }
-      catsMap[catId].total += Number(t.Nominal) || 0;
-      catsMap[catId].count += 1;
+      catsMap[mapKey].total += Number(t.Nominal) || 0;
+      catsMap[mapKey].count += 1;
     });
 
     const list = Object.values(catsMap);
